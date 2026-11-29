@@ -1507,6 +1507,9 @@
 
     @media (orientation:landscape) and (max-height:400px) {
       .world-map-screen.is-landscape-home { --ages-btn:56px; --ages-gap:6px; --fav-size:80px; --fav-pad:6px; }
+      /* The map is small here: a 56px lock would sit on the middle of 숫자놀이터 and swallow its taps. */
+      .world-map-screen.is-landscape-home .btn-parent-lock { width:40px !important; height:40px !important; top:3px; right:3px; font-size:18px; }
+      .world-map-screen.is-landscape-home .mic-button-floating { width:48px; height:48px; font-size:24px; right:4px; bottom:4px; }
     }
 
     .home-map-wrap {
