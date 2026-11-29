@@ -1671,6 +1671,8 @@
   #azTplRow .az-cat-btn,
   .az-left-panel .free-section .az-cat-btn { min-height: 64px !important; }
   .az-work-actions button                { min-width: 64px !important; min-height: 64px !important; width: 64px !important; height: 64px !important; }
+  /* The bar must be taller than its 64px buttons, or they poke out above it. */
+  .az-topbar                             { height: 72px !important; min-height: 72px !important; flex-basis: 72px !important; }
   .az-art-tools button,
   .az-reference-guide button             { min-height: 64px !important; }
   .az-collection button                  { min-height: 64px !important; min-width: 64px !important; }
@@ -1731,6 +1733,12 @@
   /* ── 메인 UI (index.html) ── */
   .btn-parent-lock                       { width: 56px !important; height: 56px !important; }
   .story-filter-btn                      { min-height: 64px !important; }
+}
+/* 휴대폰 너비에서는 그림판 위쪽 줄에 64px 버튼 다섯 개가 들어가지 않는다. */
+@media (max-width: 520px) {
+  .az-work-actions button                { min-width: 44px !important; min-height: 44px !important; width: 44px !important; height: 44px !important; }
+  .az-mode-tab                           { height: 48px !important; min-height: 48px !important; min-width: 44px !important; }
+  .az-topbar                             { height: 60px !important; min-height: 60px !important; flex-basis: 60px !important; }
 }
 </style>
 </head>
