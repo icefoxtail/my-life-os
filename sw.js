@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sihyeon-play-os-v1.17.0-tablet-touch-three-new-games';
+const CACHE_NAME = 'sihyeon-play-os-v1.17.1-tablet-touch-phone-fallback';
 
 const ASSETS = [
   './js/games/neighborhood-story-model.js',

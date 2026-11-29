@@ -618,7 +618,6 @@
       .cs-root.cs-project-picker .cs-picker-heading h2 { white-space:nowrap; min-width:0; }
       .cs-root.cs-project-picker .cs-picker-heading .cs-btn { flex:0 0 68px; width:68px; height:68px; padding:0; font-size:30px; }
       .cs-root.cs-project-picker .cs-picker-footer .cs-btn { width:auto; min-width:min(320px,100%); min-height:68px; padding:8px 28px; font-size:22px; }
-      .cs-root.cs-project-picker .cs-project-name { white-space:nowrap; }
       .cs-root.cs-project-game .cs-question-card .cs-btn { width:64px; height:64px; padding:0; font-size:28px; justify-self:center; align-self:center; }
       .cs-root.cs-project-game .cs-question-card { grid-template-columns:minmax(0,1fr) 64px; }
       .cs-root .cs-question-card .cs-btn { min-width:64px; min-height:64px; font-size:28px; }
@@ -629,6 +628,35 @@
         .cs-root.cs-project-game .cs-top { padding:0 2px 0 84px; }
         .cs-root.construction-landscape:not(.cs-project-game):not(.cs-project-picker) .cs-top { padding:76px 0 0; min-height:0; }
         .cs-root.construction-landscape:not(.cs-project-game) .cs-actions .cs-btn { width:100%; padding:6px 8px; }
+      }
+      @media (orientation:landscape) and (min-width:700px) {
+        .cs-root.cs-project-picker .cs-project-name { white-space:nowrap; }
+      }
+      /* Phone sizes: the tablet sizes above do not fit, so fall back to compact controls
+         rather than let anything leave the screen or squeeze the scene. */
+      .cs-root.cs-project-picker { grid-template-columns:minmax(0,1fr) !important; }
+      .cs-root.cs-project-picker .cs-picker-footer .cs-btn { max-width:100%; }
+      @media (max-width:430px) {
+        .cs-root .cs-pill { white-space:normal; line-height:1.15; }
+        .cs-root .cs-top { padding-left:72px; gap:6px; }
+        .cs-root .cs-top .cs-btn, .cs-root.cs-project-game .cs-top .cs-btn { min-width:52px; min-height:56px; padding:6px 8px; font-size:16px; }
+        .cs-root.cs-project-picker .cs-picker-heading { padding-left:68px; gap:6px; }
+        .cs-root.cs-project-picker .cs-picker-heading h2 { white-space:normal; font-size:20px; line-height:1.15; }
+        .cs-root.cs-project-picker .cs-picker-heading .cs-btn { flex-basis:56px; width:56px; min-width:56px; height:56px; min-height:56px; font-size:24px; }
+        .cs-root.cs-project-picker .cs-picker-footer .cs-btn { min-width:0; min-height:56px; padding:6px 16px; font-size:18px; }
+      }
+      @media (orientation:landscape) and (max-height:400px) {
+        .cs-root .cs-top { min-height:0; padding-left:66px; }
+        .cs-root .cs-top .cs-btn, .cs-root.cs-project-game .cs-top .cs-btn { min-height:48px; min-width:48px; padding:4px 12px; font-size:16px; }
+        .cs-root .cs-question-card .cs-btn { min-width:48px; min-height:48px; font-size:22px; }
+        .cs-root.cs-project-game .cs-question-card .cs-btn { width:52px; height:52px; }
+        .cs-root .cs-work-buttons .cs-btn, .cs-root.cs-project-game .cs-work-buttons .cs-btn { min-height:52px; }
+        .cs-root.cs-project-picker { grid-template-rows:56px minmax(0,1fr) 56px !important; }
+        .cs-root.cs-project-picker .cs-picker-heading { min-height:56px; padding-left:66px; }
+        .cs-root.cs-project-picker .cs-picker-heading .cs-btn { flex-basis:56px; width:56px; height:56px; min-height:56px; }
+        .cs-root.cs-project-picker .cs-picker-footer .cs-btn { min-height:52px; padding:4px 20px; font-size:18px; }
+        .cs-root.cs-project-game { grid-template-rows:52px 26px minmax(0,1fr); }
+        .cs-root.cs-project-game .cs-top { padding:0 2px 0 66px; }
       }
     `;
     document.head.appendChild(style);

@@ -1109,13 +1109,34 @@
       @media (orientation: landscape) and (max-height: 640px) {
         .md14-root.dispatch-landscape .md14-status-panel { padding-top: 76px; }
       }
-      @media (orientation: landscape) and (max-height: 520px) {
-        .md14-root .md-field-entry .mode-btn[data-mode-size] { min-height: 96px; }
+      /* Phone sizes: fall back to compact controls so nothing leaves the screen. */
+      .md14-root .md-field-top { min-width: 0; }
+      @media (max-width: 430px) {
+        .md14-root .md-field-top { padding-left: 62px; gap: 5px; min-height: 58px; }
+        .md14-root .md-field-top .md14-help-label { display: none; }
+        .md14-root .md-field-small,
+        .md14-root .md-field-top .md14-help-toggle { min-width: 48px; min-height: 56px; padding: 5px 7px; font-size: 16px; }
+        .md14-root .md-field-top .md14-help-toggle { font-size: 22px; }
+        .md14-root .md-field-entry-head { padding-left: 0; min-height: 0; flex-wrap: wrap; }
+        .md14-root .mode-btn, .md14-root .md-field-go { white-space: normal; }
+        .md14-root .md-field-entry .mode-btn[data-mode-size] { min-height: 88px; font-size: 17px; }
+      }
+      @media (orientation: landscape) and (max-height: 400px) {
+        .md14-root .md-field-top { min-height: 48px; padding-left: 66px; }
+        .md14-root .md-field-small,
+        .md14-root .md-field-top .md14-help-toggle { min-height: 48px; min-width: 48px; padding: 4px 10px; font-size: 16px; }
+        .md14-root .md-field-go { min-height: 54px; }
+        .md14-root .md14-truck-btn { min-height: 44px; }
+      }
+      @media (orientation: landscape) and (min-height: 401px) and (max-height: 520px) {
         .md14-root .md-field-choice { min-height: 96px; }
         .md14-root .md-field-choice-media { height: 62px; }
         .md14-root .md-field-choice b { font-size: 16px; white-space: nowrap; }
         .md14-root .md-field-choices.has-six .md-field-choice { min-height: 88px; }
         .md14-root .md-field-choices.has-six .md-field-choice-media { height: 54px; }
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        .md14-root .md-field-entry .mode-btn[data-mode-size] { min-height: 96px; }
       }
     `;
     document.head.appendChild(s);
