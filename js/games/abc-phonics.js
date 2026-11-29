@@ -1070,6 +1070,32 @@
       /* A choice control must stay still while a child aims or taps it. */
       .lt-root .lt-hint.visible{animation:none;transform:none;scale:1}
       @media(prefers-reduced-motion:reduce){.lt-root::before,.lt-transformed .lt-image-wrap{animation:none}}
+
+      /* Touch sizing for a 4-year-old on a tablet: these hold at every viewport
+         (no reliance on pointer:coarse) and come last so short-landscape blocks cannot shrink them. */
+      .lt-root .lt-top,.lt-root.abc-phonics-landscape .lt-top{padding-left:104px;align-items:center}
+      .lt-root .lt-mode-tabs,.lt-root.abc-phonics-landscape .lt-mode-tabs{display:grid;grid-template-columns:repeat(2,88px);width:auto;min-width:0;flex:0 0 auto;gap:10px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+      .lt-root .lt-mode-tab,.lt-root.abc-phonics-landscape .lt-mode-tab{width:88px;height:88px;min-width:88px;min-height:88px;padding:5px 4px 6px;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:2px;border:4px solid #fff;border-radius:20px;background:rgba(255,255,255,.82);box-shadow:0 5px 0 rgba(0,0,0,.14);font-size:17px;line-height:1.1;white-space:nowrap}
+      .lt-root .lt-mode-tab.active{background:linear-gradient(180deg,#fff 0%,#ffe577 100%);border-color:#ff9f1c;box-shadow:0 5px 0 rgba(200,120,0,.35),0 0 0 4px rgba(255,159,28,.3)}
+      .lt-mode-pic{width:48px;height:48px;display:block;pointer-events:none}
+      .lt-mode-pic text{font-family:inherit}
+      .lt-mode-name{pointer-events:none;white-space:nowrap}
+      .lt-root .lt-sound{flex:0 0 64px;width:64px;height:64px;min-width:64px;min-height:64px;font-size:30px;border-radius:20px;align-self:center}
+      .lt-root .lt-action,.lt-root.abc-phonics-landscape .lt-hint,.lt-root .lt-actions .lt-hint{min-height:64px;font-size:clamp(16px,2.2vw,20px);white-space:nowrap;padding:8px 4px}
+      .lt-root .lt-choice{min-width:64px;min-height:64px}
+      .lt-btn{min-height:64px;white-space:nowrap;padding:0 14px}
+      @media(max-height:650px){.lt-btn{min-height:64px;font-size:17px}}
+      @media(orientation:landscape) and (max-height:520px){
+        .abc-phonics-landscape .lt-top{padding-top:4px;padding-bottom:4px}
+        .abc-phonics-landscape .lt-stage{padding:2px 10px 8px}
+        .abc-phonics-landscape .lt-learning-panel{gap:5px}
+        .abc-phonics-landscape .lt-word-label{min-height:40px;padding:3px 8px;font-size:28px}
+        .abc-phonics-landscape .lt-context{min-height:0;font-size:16px}
+        .lt-actions{gap:6px}
+        .abc-phonics-landscape .lt-complete-btns{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .abc-phonics-landscape .lt-complete-emoji{font-size:48px}
+      }
+
     `;
     document.head.appendChild(style);
   }
@@ -1270,8 +1296,8 @@
     root.innerHTML = `
       <div class="lt-top">
         <div class="lt-mode-tabs" role="group" aria-label="글자 모드 선택">
-          <button type="button" class="lt-mode-tab ${state.mode === 'abc' ? 'active' : ''}" data-mode="abc" aria-pressed="${state.mode === 'abc'}">ABC</button>
-          <button type="button" class="lt-mode-tab ${state.mode === 'hangul' ? 'active' : ''}" data-mode="hangul" aria-pressed="${state.mode === 'hangul'}">한글</button>
+          <button type="button" class="lt-mode-tab ${state.mode === 'abc' ? 'active' : ''}" data-mode="abc" aria-pressed="${state.mode === 'abc'}" aria-label="ABC"><svg class="lt-mode-pic" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="3" width="42" height="42" rx="11" fill="#ff8a65" stroke="#fff" stroke-width="3"/><text x="24" y="35" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">A</text></svg><span class="lt-mode-name">ABC</span></button>
+          <button type="button" class="lt-mode-tab ${state.mode === 'hangul' ? 'active' : ''}" data-mode="hangul" aria-pressed="${state.mode === 'hangul'}" aria-label="한글"><svg class="lt-mode-pic" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="3" y="3" width="42" height="42" rx="11" fill="#4db6ac" stroke="#fff" stroke-width="3"/><text x="24" y="35" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">가</text></svg><span class="lt-mode-name">한글</span></button>
         </div>
         <div class="lt-progress" aria-label="${state.currentIndex + 1} / ${getItems().length}">${makeProgressHTML()}</div>
         <button type="button" class="lt-sound" id="ltSound" aria-label="안내 소리" aria-pressed="${state.sound}">${state.sound ? '🔊' : '🔇'}</button>

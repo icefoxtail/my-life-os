@@ -49,12 +49,13 @@
       const noun = all.every(item => item.id === all[0].id) ? (n === 1 ? all[0].nameEn : all[0].pluralEn || all[0].nameEn) : n === 1 ? 'picture' : 'pictures';
       return count(n, style, lang) + ' ' + noun;
     }
-    return (style === 'sino' ? count(n, style, 'ko') : Q().determiner(n)) + ' ' + commonUnit();
+    // Counters (대·개·마리…) always take native numerals: "일곱 대", never "칠 대".
+    return Q().determiner(n) + ' ' + commonUnit();
   }
   function named(n, slot, style, lang) {
     const item = object(slot);
     if (lang === 'en') return count(n, style, lang) + ' ' + (n === 1 ? item.nameEn : item.pluralEn || item.nameEn);
-    return item.nameKo + ' ' + (style === 'sino' ? count(n, style, 'ko') : Q().determiner(n)) + ' ' + item.unitKo;
+    return item.nameKo + ' ' + Q().determiner(n) + ' ' + item.unitKo;
   }
   function save() {
     memory = copy(view.state);
@@ -154,9 +155,9 @@
   }
   function toolbarMarkup() {
     const scene = SCENES[view.state.scene], s = selected(), nums = view.state.scene === 'snack' ? s.values.total + L(commonUnit() + ' · ', ' · ') + s.values.groups + L('곳', ' plates') : s.values.a + ', ' + s.values.b;
-    return '<button type="button" class="ns-scene-button" data-ns-action="openScene" aria-haspopup="dialog"><span class="ns-scene-icon" aria-hidden="true">' + scene.icon + '</span><span><small>' + L('이야기를 골라요', 'Choose a story') + '</small><strong>' + esc(L(scene.ko, scene.en)) + '</strong></span><span aria-hidden="true">▾</span></button>' +
-      '<button type="button" data-ns-action="openNumber" aria-haspopup="dialog"><span aria-hidden="true">①</span><span><strong>' + esc(nums) + '</strong><small>' + L('수 바꾸기', 'Choose numbers') + '</small></span><span aria-hidden="true">▾</span></button>' +
-      '<button type="button" data-ns-action="choosePicture" aria-haspopup="dialog"><span class="ns-toolbar-picture">' + C().picture(object(slots()[0])) + '</span><span><strong>' + L('그림 바꾸기', 'Pictures') + '</strong><small class="ns-object-labels">' + esc(slots().map(slot => L(object(slot).nameKo, object(slot).nameEn)).join(' · ')) + '</small></span><span aria-hidden="true">▾</span></button>';
+    return '<button type="button" class="ns-scene-button" data-ns-action="openScene" aria-haspopup="dialog"><span class="ns-scene-icon ns-tool-icon" aria-hidden="true">' + scene.icon + '</span><span class="ns-tool-text"><small>' + L('이야기를 골라요', 'Choose a story') + '</small><strong>' + esc(L(scene.ko, scene.en)) + '</strong></span><span class="ns-tool-short">' + L('이야기', 'Story') + '</span><span class="ns-tool-caret" aria-hidden="true">▾</span></button>' +
+      '<button type="button" data-ns-action="openNumber" aria-haspopup="dialog"><span class="ns-tool-icon ns-number-icon" aria-hidden="true">123</span><span class="ns-tool-text"><strong>' + esc(nums) + '</strong><small>' + L('수 바꾸기', 'Choose numbers') + '</small></span><span class="ns-tool-short">' + L('수 바꾸기', 'Numbers') + '</span><span class="ns-tool-caret" aria-hidden="true">▾</span></button>' +
+      '<button type="button" data-ns-action="choosePicture" aria-haspopup="dialog"><span class="ns-toolbar-picture ns-tool-icon">' + C().picture(object(slots()[0])) + '</span><span class="ns-tool-text"><strong>' + L('그림 바꾸기', 'Pictures') + '</strong><small class="ns-object-labels">' + esc(slots().map(slot => L(object(slot).nameKo, object(slot).nameEn)).join(' · ')) + '</small></span><span class="ns-tool-short">' + L('그림', 'Picture') + '</span><span class="ns-tool-caret" aria-hidden="true">▾</span></button>';
   }
   function zoneMarkup(zone) {
     return '<section class="ns-zone" data-zone-id="' + zone + '"><header><span>' + esc(zoneLabel(zone)) + '</span><strong class="ns-zone-count">' + view.zones[zone].length + '</strong></header>' +
@@ -166,7 +167,7 @@
     view.boardObserver?.disconnect();
     const missing = slots().some(slot => view.resolved[slot].missingArtwork);
     view.container.innerHTML = '<section class="ns-root" data-scene="' + view.state.scene + '" data-age="' + view.model.age + '" data-stage="0" data-phase="preview">' +
-      '<header class="ns-top"><button type="button" class="ns-icon ns-home" data-ns-action="home" aria-label="' + L('숫자놀이터로', 'Back to number land') + '">⌂</button><h2><small>' + L('그림이 움직이는 수 이야기', 'Moving picture stories') + '</small><strong>' + L('내 그림 우리 동네', 'Our neighborhood') + '</strong></h2><button type="button" class="ns-icon ns-age" data-ns-action="settings" aria-label="' + L('놀이 설정', 'Play settings') + '"><strong>' + view.model.age + '</strong><small>' + L('세 · 설정', 'years') + '</small></button><button type="button" class="ns-icon" data-ns-action="mute" aria-label="' + L(view.state.muted ? '소리 켜기' : '소리 끄기', view.state.muted ? 'Sound on' : 'Mute') + '" aria-pressed="' + view.state.muted + '">' + (view.state.muted ? '🔇' : '🔊') + '</button></header>' +
+      '<header class="ns-top"><button type="button" class="ns-icon ns-home" data-ns-action="home" aria-label="' + L('숫자놀이터로', 'Back to number land') + '">⌂</button><h2><small>' + L('그림이 움직이는 수 이야기', 'Moving picture stories') + '</small><strong>' + L('내 그림 우리 동네', 'Our neighborhood') + '</strong></h2><button type="button" class="ns-icon ns-age" data-ns-action="settings" aria-label="' + L('놀이 설정', 'Play settings') + '"><strong>' + view.model.age + L('세', '') + '</strong><small>' + L('설정', 'Age') + '</small></button><button type="button" class="ns-icon" data-ns-action="mute" aria-label="' + L(view.state.muted ? '소리 켜기' : '소리 끄기', view.state.muted ? 'Sound on' : 'Mute') + '" aria-pressed="' + view.state.muted + '">' + (view.state.muted ? '🔇' : '🔊') + '</button></header>' +
       '<nav class="ns-toolbar" aria-label="' + L('이야기 고르기', 'Story choices') + '">' + toolbarMarkup() + '</nav>' +
       '<section class="ns-stage"><div class="ns-story-heading"><span class="ns-stage-badge">1 / ' + view.model.stages.length + '</span><p class="ns-caption">' + esc(stageCaption(stage(), view.state.style, language())) + '</p></div>' +
       '<div class="ns-equation">' + esc(equation(stage(), false)) + '</div><div class="ns-prediction" hidden></div>' +
@@ -343,7 +344,7 @@
     if (dialog.kind === 'scene') return '<div class="ns-scene-choices">' + Object.entries(SCENES).map(([id, scene]) => {
       const values = view.state.scenes[id].values;
       const expression = id === 'snack' ? values.total + ' ÷ ' + values.groups : values.a + (id === 'fire' ? ' − ' : id === 'police' ? ' + ' : ' ↔ ') + values.b;
-      return '<button type="button" data-ns-action="scene" data-value="' + id + '" aria-pressed="' + (id === view.state.scene) + '"><span aria-hidden="true">' + scene.icon + '</span><strong>' + esc(L(scene.ko, scene.en)) + '</strong><small>' + expression + '</small></button>';
+      return '<button type="button" class="ns-scene-choice" data-ns-action="scene" data-value="' + id + '" aria-pressed="' + (id === view.state.scene) + '"><span aria-hidden="true">' + scene.icon + '</span><strong>' + esc(L(scene.ko, scene.en)) + '</strong><small>' + expression + '</small></button>';
     }).join('') + '</div>';
     if (dialog.kind === 'numbers') {
       const values = selected().values, terms = view.state.scene === 'snack' ? ['total', 'groups'] : ['a', 'b'];

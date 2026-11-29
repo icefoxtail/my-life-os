@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#d8f3ff">
+<link rel="icon" href="data:,">
+<title>시현이의 블록 월드</title>
+<style>
+:root{
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color:#1e293b;
+  --btn:68px;           /* 도구 버튼 한 변 */
+  --sq:96px;            /* 그림 고르기 버튼 한 변 */
+  --gap:10px;
+  --lb:16px;            /* 버튼 글자 */
+  --safe-bottom:clamp(8px,4vh,36px); /* 손바닥이 닿아도 눌리지 않는 아래 여백 */
+  --red:#ff3b30; --yellow:#ffcc00; --blue:#007aff; --green:#34c759; --orange:#ff9500;
+}
+@media (min-width:1100px) and (min-height:700px){
+  :root{--btn:78px;--sq:112px;--lb:18px}
+}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#d8f3ff;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;margin:0}
+#game{position:relative;width:100%;height:100%;min-height:320px;overflow:hidden}
+#scene3d{display:block;width:100%;height:100%;touch-action:none;outline:none}
+
+/* ── 공통 버튼 ───────────────────────────── */
+.tool,.sq{
+  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#fff;border:3px solid #ffd166;border-radius:20px;padding:2px;
+  box-shadow:0 4px 0 #e0a82e;font-weight:900;white-space:nowrap;overflow:hidden;
+  transition:transform .08s;
+}
+.tool{width:var(--btn);height:var(--btn)}
+.sq{width:var(--sq);height:var(--sq);border-width:4px;border-radius:22px;position:relative;
+  background:radial-gradient(circle at 50% 35%,#fff 0%,#e8f6ff 80%)}
+.sq.wide{width:auto;min-width:var(--sq);padding:2px 12px}
+.tool:active,.sq:active{transform:scale(.94)}
+.ic{font-size:28px;line-height:1.1}
+.pic{font-size:44px;line-height:1.1}
+.lb{font-size:var(--lb);line-height:1.15;letter-spacing:-.4px}
+.tool.on{background:#fff0f3;border-color:var(--red);box-shadow:0 4px 0 var(--red)}
+.sq.selected{background:radial-gradient(circle at 50% 35%,#fffbeb 0%,#fde68a 85%);border-color:var(--red);box-shadow:0 4px 0 var(--red)}
+.sq img{width:calc(var(--sq) - 30px);height:calc(var(--sq) - 38px);object-fit:contain;pointer-events:none;border-radius:12px}
+.badge{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:9px;background:#fff;border:2px solid #334155;
+  font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+
+/* ── 위쪽: 도구 줄 + 미션 + 확대 (왼쪽 위 96px는 놀이터 돌아가기 버튼 자리) ── */
+#hud-top{position:absolute;z-index:30;top:max(10px,env(safe-area-inset-top));left:96px;right:max(10px,env(safe-area-inset-right));
+  display:flex;flex-direction:column;gap:var(--gap);pointer-events:none}
+#hud-top button,#mission{pointer-events:auto}
+#topbar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--gap)}
+#row2{display:flex;gap:var(--gap);align-items:flex-start}
+#notes{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--gap)}
+#zoomcol{display:flex;flex-direction:column;gap:var(--gap)}
+#mission{display:flex;align-items:center;gap:var(--gap);background:rgba(255,255,255,.97);border:4px solid var(--blue);
+  border-radius:24px;padding:6px 10px;box-shadow:0 8px 20px rgba(0,0,0,.18);max-width:100%}
+#mission-pic{font-size:28px;white-space:nowrap}
+#mission-text{font-size:18px;font-weight:900;line-height:1.25;min-width:0;word-break:keep-all}
+#toast{background:#fff;border:4px solid var(--yellow);border-radius:24px;padding:8px 18px;font-size:20px;font-weight:900;line-height:1.25;
+  text-align:center;word-break:keep-all;box-shadow:0 8px 20px rgba(0,0,0,.18);opacity:0;transition:opacity .25s;pointer-events:none;max-width:100%}
+@media (max-height:520px){
+  #zoomcol{flex-direction:row}
+  #mission{padding:3px 8px;border-width:3px}
+  #toast{font-size:18px;padding:5px 14px;border-width:3px}
+}
+@media (max-width:600px){
+  #row2{margin-left:-86px}
+  #mission{flex-wrap:wrap;justify-content:center}
+  #mission-text{flex:1 1 100%;text-align:center}
+}
+
+/* ── 아래쪽: 진열대 / 색칠 / 조립 단계 / 이야기 카드 ───────── */
+#hud-bottom{position:absolute;z-index:25;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));
+  bottom:max(var(--safe-bottom),env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+#hud-bottom>*{pointer-events:auto}
+.shelf{display:flex;align-items:center;gap:var(--gap);max-width:100%;background:linear-gradient(180deg,#fff,#f8fafc);
+  border:4px solid #ffd166;border-radius:26px;padding:6px 10px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.scroller{display:flex;gap:var(--gap);overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:2px 2px 6px;min-width:0;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.scroller::-webkit-scrollbar{display:none}
+.scroller button{touch-action:pan-x}
+#paintbar{border-color:#ff2d55}
+.swatch .pic{width:calc(var(--sq) - 44px);height:calc(var(--sq) - 44px);border-radius:16px;border:3px solid #fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#talk{border-color:var(--orange);background:#fffbeb;flex-wrap:wrap;justify-content:center}
+#talk .bear{font-size:40px}
+#stephud{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
+#step-label{background:rgba(15,23,42,.88);color:#fde047;border:3px solid #facc15;border-radius:18px;padding:4px 16px;
+  font-size:18px;font-weight:900;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#dots{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;background:rgba(255,255,255,.95);padding:6px 12px;
+  border-radius:20px;border:3px solid #cbd5e1}
+#dots i{width:18px;height:18px;border-radius:50%;background:#e2e8f0;border:2px solid #94a3b8}
+#dots i.done{background:var(--yellow);border-color:#d97706;box-shadow:0 0 8px var(--yellow)}
+#stephud .row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#btn-tap,#btn-finish{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:900;border:4px solid #fff}
+#btn-tap{height:84px;padding:0 28px;border-radius:42px;font-size:24px;
+  background:linear-gradient(180deg,#ffe066 0%,#ff9f1c 100%);box-shadow:0 7px 0 #c26d00,0 12px 24px rgba(0,0,0,.3);
+  animation:pulse 1.1s infinite alternate ease-in-out}
+#btn-tap:active{animation:none;transform:translateY(5px)}
+#btn-finish{height:68px;padding:0 18px;border-radius:34px;font-size:18px;background:#fff;border-color:#94a3b8;box-shadow:0 5px 0 #64748b}
+@keyframes pulse{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@media (max-height:520px){
+  .shelf{padding:4px 8px}
+  .scroller{padding:2px}
+}
+
+/* ── 고르기 창 ─────────────────────────── */
+#overlay{position:absolute;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:8px;
+  background:rgba(15,23,42,.55)}
+#overlay.open{display:flex}
+#sheet{display:flex;align-items:flex-start;gap:12px;max-width:100%;max-height:100%;overflow:auto;touch-action:pan-y;
+  background:#fffdf9;border:5px solid #ffd166;border-radius:28px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+#sheet button{touch-action:pan-y}
+#sheet .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap)}
+#sheet.map .grid{display:grid;grid-template-columns:repeat(4,var(--sq))}
+#sheet .side{display:flex;flex-direction:column;gap:var(--gap)}
+#sheet.confirm{flex-direction:column;align-items:center}
+#sheet.confirm .side{display:none}
+.sheet-pic{font-size:48px;white-space:nowrap}
+@media (max-aspect-ratio:1/1){
+  #sheet{flex-direction:column;align-items:center}
+  #sheet .side{flex-direction:row}
+}
+@media (max-width:440px){
+  #sheet{padding:8px}
+  #sheet.map .grid{grid-template-columns:repeat(4,minmax(72px,1fr));gap:6px}
+  #sheet.map .sq{width:auto;height:auto;aspect-ratio:1}
+  #sheet.map .pic{font-size:32px}
+}
+
+/* ── 준비 중 / 열 수 없음 ────────────────── */
+.cover{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:#d8f3ff;text-align:center;font-size:24px;font-weight:900;padding:20px}
+.cover strong{font-size:72px;line-height:1}
+.cover button{height:72px;padding:0 28px;border-radius:36px;border:4px solid #fff;background:var(--yellow);font-size:22px;font-weight:900;
+  box-shadow:0 6px 0 #c26d00;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#btn-tap{animation:none}}
+</style>
+</head>
+<body>
+<main id="game" aria-label="시현이의 블록 월드">
+  <canvas id="scene3d" aria-label="블록을 놓아 마을을 만드는 3D 놀이판"></canvas>
+
+  <div id="hud-top">
+    <div id="topbar">
+      <button type="button" class="tool" id="btn-mode" data-act="mode" aria-label="놀이 고르기"><span class="ic">🧱</span><span class="lb">놀이</span></button>
+      <button type="button" class="tool" data-act="map" aria-label="지도"><span class="ic">🗺️</span><span class="lb">지도</span></button>
+      <button type="button" class="tool" id="btn-cam" data-act="cam" aria-label="짓기와 돌려 보기 바꾸기"><span class="ic">👆</span><span class="lb">짓기</span></button>
+      <button type="button" class="tool" id="btn-paint" data-act="paint" aria-label="색칠하기"><span class="ic">🎨</span><span class="lb">색칠</span></button>
+      <button type="button" class="tool" data-act="rotate" aria-label="방향 돌리기"><span class="ic">🔄</span><span class="lb">돌리기</span></button>
+      <button type="button" class="tool" data-act="undo" aria-label="방금 놓은 것 취소"><span class="ic">↩️</span><span class="lb">취소</span></button>
+      <button type="button" class="tool" id="btn-eraser" data-act="eraser" aria-label="블록 떼기"><span class="ic">🔨</span><span class="lb">떼기</span></button>
+      <button type="button" class="tool" data-act="more" aria-label="더 보기"><span class="ic">⚙️</span><span class="lb">더보기</span></button>
+    </div>
+    <div id="row2">
+      <div id="notes">
+        <div id="mission" hidden>
+          <span id="mission-pic">🎯</span>
+          <span id="mission-text"></span>
+          <button type="button" class="tool" data-act="mission-voice" aria-label="다시 듣기"><span class="ic">🔊</span><span class="lb">듣기</span></button>
+          <button type="button" class="tool" id="btn-mission-next" data-act="mission-next" aria-label="다음 미션"><span class="ic">➡️</span><span class="lb">다음</span></button>
+        </div>
+        <div id="toast" role="status" aria-live="polite"></div>
+      </div>
+      <div id="zoomcol">
+        <button type="button" class="tool" data-act="zoom-in" aria-label="가까이 보기"><span class="ic">➕</span><span class="lb">가까이</span></button>
+        <button type="button" class="tool" data-act="zoom-out" aria-label="멀리 보기"><span class="ic">➖</span><span class="lb">멀리</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud-bottom">
+    <div class="shelf" id="tray">
+      <button type="button" class="sq" id="btn-cat" data-act="cat" aria-label="종류 고르기"><span class="pic">🏘️</span><span class="lb">마을</span></button>
+      <div class="scroller" id="palette"></div>
+    </div>
+    <div class="shelf" id="paintbar" hidden><div class="scroller" id="swatches"></div></div>
+    <div class="shelf" id="talk" hidden>
+      <span class="bear" aria-hidden="true">🐻</span>
+      <button type="button" class="sq wide" data-q="무엇을 만들었니? 이야기해 줄래?"><span class="pic">🗣️</span><span class="lb">뭘 만들었니?</span></button>
+      <button type="button" class="sq wide" data-q="어떤 색깔 블록을 썼니?"><span class="pic">🎨</span><span class="lb">무슨 색이니?</span></button>
+      <button type="button" class="sq wide" data-q="블록을 몇 번 톡톡 눌러서 만들었니?"><span class="pic">🔢</span><span class="lb">몇 번 눌렀니?</span></button>
+      <button type="button" class="tool" data-act="talk-close" aria-label="닫기"><span class="ic">✖️</span><span class="lb">닫기</span></button>
+    </div>
+    <div id="stephud" hidden>
+      <div id="step-label"></div>
+      <div id="dots" aria-hidden="true"></div>
+      <div class="row">
+        <button type="button" id="btn-tap" data-act="step-tap"><span>🧱</span><span>톡! 조립</span><span id="step-count">1/10</span></button>
+        <button type="button" id="btn-finish" data-act="step-finish" aria-label="한 번에 완성"><span>⏩</span><span>완성</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+
+  <div class="cover" id="loading"><strong>🧱</strong><span>블록 놀이를 준비해요</span></div>
+  <div class="cover" id="unavailable" hidden>
+    <strong>🧱💤</strong><span>지금은 블록 월드를 열 수 없어요</span>
+    <button type="button" id="btn-retry">🔄 다시 열기</button>
+  </div>
+</main>
+
+<script>
+(async () => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+/* ============================================================================
+ * 0. three.js 불러오기 (다른 3D 놀이와 같은 주소·같은 판) 와 WebGL 확인
+ * ============================================================================ */
+function showUnavailable() {
+  $('loading')?.remove();
+  $('unavailable').hidden = false;
+}
+$('btn-retry').addEventListener('click', () => window.location.reload());
+
+function webglSupported() {
+  try {
+    const probe = document.createElement('canvas');
+    const context = probe.getContext('webgl2') || probe.getContext('webgl');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(context);
+  } catch (error) { return false; }
+}
+function loadScript(url, timeoutMs) {
+  return new Promise(resolve => {
+    let done = false;
+    const script = document.createElement('script');
+    function finish(success) {
+      if (done) return; done = true; clearTimeout(timeout);
+      script.onload = script.onerror = null;
+      if (!success) script.remove();
+      resolve(success);
+    }
+    const timeout = setTimeout(() => finish(false), timeoutMs);
+    script.src = url; script.async = true;
+    script.onload = () => finish(Boolean(window.THREE));
+    script.onerror = () => finish(false);
+    document.head.appendChild(script);
+  });
+}
+if (!webglSupported()) { showUnavailable(); return; }
+const threeLoaded = Boolean(window.THREE)
+  || await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 4000)
+  || await loadScript('https://unpkg.com/three@0.128.0/build/three.min.js', 4000);
+if (!threeLoaded) { showUnavailable(); return; }
+await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))); // "준비해요" 화면을 먼저 그린다
+
+try {
+const THREE = window.THREE;
+
+/* ============================================================================
+ * 1. 설정 저장 · 소리 · 음성 · 알림
+ * ============================================================================ */
+const STORE_KEY = 'sihyeon.blockWorld.settings';
+const settings = { steps: 10, voice: true };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+  if ([5, 10, 20].includes(saved?.steps)) settings.steps = saved.steps;
+  if (typeof saved?.voice === 'boolean') settings.voice = saved.voice;
+} catch (error) {}
+function saveSettings() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (error) {}
+}
+
+let destroyed = false;
+let audioCtx = null;
+function initAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx || destroyed) return false;
+  try {
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return true;
+  } catch (error) { return false; }
+}
+function beep(type, from, to, start, length, volume) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, start);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, start + length * 0.7);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(0.006, start + length);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(start); osc.stop(start + length + 0.01);
+}
+// 블록이 "딸깍" 끼워지는 소리. 누를 때마다 음이 한 칸씩 올라간다.
+const SCALE_FREQS = [261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3, 587.3, 659.3, 698.5, 784.0];
+function playSnapSound(stepIndex = 0) {
+  if (!initAudio()) return;
+  const now = audioCtx.currentTime;
+  const freq = SCALE_FREQS[Math.abs(stepIndex) % SCALE_FREQS.length];
+  beep('triangle', freq, freq * 1.4, now, 0.09, 0.35);
+  beep('sine', 1400, 420, now, 0.03, 0.22);
+}
+function playCelebrationFanfare(theme = 'chime') {
+  if (!initAudio()) return;
+  const now = audioCtx.currentTime;
+  const notes = theme === 'siren' ? [659.3, 880.0, 659.3, 880.0, 1046.5] : [523.3, 659.3, 784.0, 1046.5];
+  notes.forEach((freq, index) => beep(theme === 'robot' ? 'sawtooth' : 'triangle', freq, 0, now + index * 0.11, 0.35, 0.24));
+}
+
+// 놀이터 안(iframe)에서는 놀이터의 공용 목소리를, 혼자 열렸을 때는 브라우저 목소리를 쓴다.
+function getVoiceRoot() {
+  try {
+    if (window.parent && window.parent !== window) { void window.parent.document; return window.parent; }
+  } catch (error) {}
+  return window;
+}
+function stopSpeech() {
+  const root = getVoiceRoot();
+  try {
+    if (typeof root.SihyeonVoice?.stop === 'function') { root.SihyeonVoice.stop(); return; }
+  } catch (error) {}
+  try { window.speechSynthesis?.cancel?.(); } catch (error) {}
+}
+function speakKorean(text) {
+  if (destroyed || !settings.voice || !text) return;
+  const root = getVoiceRoot();
+  let english = false, sharedVoice = null;
+  try {
+    english = root.SihyeonPlaySettings?.getLanguage?.() === 'en';
+    sharedVoice = root.SihyeonVoice;
+  } catch (error) {}
+  if (english) return;
+  if (root !== window && sharedVoice?.speak) {
+    try { sharedVoice.speak(text, { lang: 'ko-KR', rate: 1.02, pitch: 1.18 })?.catch?.(() => {}); } catch (error) {}
+    return;
+  }
+  if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ko-KR'; utter.rate = 1.02; utter.pitch = 1.18;
+    window.speechSynthesis.speak(utter);
+  } catch (error) {}
+}
+
+const toastEl = $('toast');
+let toastTimer = 0;
+function showToast(message, speak = false) {
+  toastEl.textContent = message;
+  toastEl.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.style.opacity = 0; }, 2400);
+  if (speak) speakKorean(message.replace(/[^\w\sㄱ-ㅎㅏ-ㅣ가-힣!?]/g, ''));
+}
+
+/* ============================================================================
+ * 2. 아홉 가지 장난감 색과 색각 배려 도형
+ * ============================================================================ */
+const TOY_PALETTE = [
+    { name: '빨강', hex: 0xFF2A2A, css: '#FF2A2A', sym: '♥' },
+    { name: '노랑', hex: 0xFFCC00, css: '#FFCC00', sym: '★' },
+    { name: '파랑', hex: 0x0066FF, css: '#0066FF', sym: '●' },
+    { name: '초록', hex: 0x28CD41, css: '#28CD41', sym: '▲' },
+    { name: '주황', hex: 0xFF8800, css: '#FF8800', sym: '■' },
+    { name: '분홍', hex: 0xFF3377, css: '#FF3377', sym: '✿' },
+    { name: '보라', hex: 0x9B51E0, css: '#9B51E0', sym: '◆' },
+    { name: '하늘', hex: 0x00C7BE, css: '#00C7BE', sym: '💧' },
+    { name: '하양', hex: 0xFFFFFF, css: '#FFFFFF', sym: '☁' }
+];
+// 예전에 쓰던 탁한 색을 맑고 선명한 장난감 색으로 바꿔 준다.
+const VIBRANT_COLOR_MAP = {
+    0xEF4444: 0xFF2A2A, 0xDC2626: 0xFF2222, 0xB91C1C: 0xE01B1B,
+    0xFACC15: 0xFFCC00, 0xFDE047: 0xFFE033, 0xF59E0B: 0xFF9500, 0xD97706: 0xFF8800,
+    0x3B82F6: 0x0066FF, 0x2563EB: 0x0055EE, 0x1D4ED8: 0x0044CC, 0x38BDF8: 0x00B8FF,
+    0x22C55E: 0x28CD41, 0x4ADE80: 0x3CE055, 0x10B981: 0x00C795,
+    0xF472B6: 0xFF3B8B, 0xA78BFA: 0x9B51E0
+};
+function boostToyColor(hex) {
+    return VIBRANT_COLOR_MAP[hex] !== undefined ? VIBRANT_COLOR_MAP[hex] : hex;
+}
+
+/* ============================================================================
+ * 3. 3D 장면 · 카메라 · 조명
+ * ============================================================================ */
+const stage = $('game');
+const canvas = $('scene3d');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xD8F3FF);
+
+const camera = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 1600);
+camera.position.set(0, 44, 54);
+const camTarget = new THREE.Vector3(0, 2, 0);
+const CAM_MIN_DIST = 12, CAM_MAX_DIST = 210, CAM_MAX_POLAR = Math.PI / 2 - 0.04;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const MAX_PIXEL_RATIO = 1.75;
+let pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xBAE6FD, 0.78);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xFFFDF4, 0.92);
+dirLight.position.set(55, 90, 55);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.left = -95; dirLight.shadow.camera.right = 95;
+dirLight.shadow.camera.top = 95; dirLight.shadow.camera.bottom = -95;
+dirLight.shadow.bias = -0.0005;
+scene.add(dirLight);
+
+// 카메라를 따라다니는 조명: 어느 쪽에서 보아도 블록 앞면이 반짝인다.
+const camKeyLight = new THREE.DirectionalLight(0xFFFFFF, 0.62);
+scene.add(camKeyLight, camKeyLight.target);
+
+function resizeRenderer() {
+  const width = stage.clientWidth, height = stage.clientHeight;
+  if (!width || !height) return; // 놀이터가 iframe을 숨긴 동안에는 건드리지 않는다
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
+let camFlyTarget = null;
+function flyCameraTo(tx, ty, tz, cx, cy, cz, speed = 0.14) {
+  const look = new THREE.Vector3(tx, ty, tz);
+  const offset = new THREE.Vector3(cx, cy, cz).sub(look);
+  // 세로로 길거나 좁은 화면에서는 조금 더 물러나서 전체가 보이게 한다.
+  if (camera.aspect < 1.25) offset.multiplyScalar(Math.min(2.2, 1.25 / camera.aspect));
+  offset.clampLength(CAM_MIN_DIST, CAM_MAX_DIST);
+  camFlyTarget = { pos: look.clone().add(offset), look, speed };
+}
+
+/* ============================================================================
+ * 4. 모서리가 둥근 블록 모양과 반짝이는 장난감 재질
+ * ============================================================================ */
+function createBeveledBoxGeometry() {
+    // 3x3x3 세그먼트 박스의 외곽 모서리를 부드럽게 챔퍼링하여 베벨 하이라이트 생성!
+    const geo = new THREE.BoxGeometry(0.97, 0.97, 0.97, 3, 3, 3);
+    const pos = geo.attributes.position;
+    const v = new THREE.Vector3();
+    const half = 0.97 / 2;
+    const bevel = 0.055;
+    for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const ax = Math.abs(v.x), ay = Math.abs(v.y), az = Math.abs(v.z);
+        // 모서리 및 코너 버텍스를 미세하게 안쪽으로 라운딩
+        let edgeCount = (ax > half - 0.01 ? 1 : 0) + (ay > half - 0.01 ? 1 : 0) + (az > half - 0.01 ? 1 : 0);
+        if (edgeCount >= 2) {
+            if (ax > half - 0.01) v.x -= Math.sign(v.x) * (edgeCount === 3 ? bevel * 0.75 : bevel * 0.45);
+            if (ay > half - 0.01) v.y -= Math.sign(v.y) * (edgeCount === 3 ? bevel * 0.75 : bevel * 0.45);
+            if (az > half - 0.01) v.z -= Math.sign(v.z) * (edgeCount === 3 ? bevel * 0.75 : bevel * 0.45);
+            pos.setXYZ(i, v.x, v.y, v.z);
+        }
+    }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+const unitBoxGeo = createBeveledBoxGeometry();
+const unitCylGeo = new THREE.CylinderGeometry(0.47, 0.48, 0.97, 18);
+// 블록 윗면의 동그란 돌기
+const studGeo = new THREE.CylinderGeometry(0.29, 0.32, 0.21, 16);
+
+const materialCache = new Map();
+const emissiveMaterials = [];
+let isNight = false;
+
+function getBrickMat(rawHex, opts = {}) {
+    const hex = boostToyColor(rawHex);
+    const key = `${hex}_${opts.emissive ? 1 : 0}_${opts.glass ? 1 : 0}_${opts.metal ? 1 : 0}`;
+    if (materialCache.has(key)) return materialCache.get(key);
+
+    // 반짝이는 장난감 플라스틱. (태블릿에서 가볍도록 클리어코트 없이 표준 재질을 쓴다)
+    const mat = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: opts.glass ? 0.05 : (opts.metal ? 0.16 : 0.13),
+        metalness: opts.metal ? 0.65 : 0.02,
+        transparent: !!opts.glass,
+        opacity: opts.glass ? 0.68 : 1.0
+    });
+    if (opts.emissive) {
+        mat.emissive = new THREE.Color(hex);
+        mat.emissiveIntensity = isNight ? 1.05 : 0.32;
+        emissiveMaterials.push(mat);
+    }
+    materialCache.set(key, mat);
+    return mat;
+}
+
+/* ============================================================================
+ * 5. 스무 단계 조립 순서와 카메라 (바닥 → 안쪽 → 네 벽 → 지붕 → 꾸미기)
+ * ============================================================================ */
+const STEP_CAMERA_PROFILES = [
+    { step: 1,  dir: '남쪽 위',   az: 0.0,   el: 0.85, dist: 34, lookY: 0.5, voice: '첫 번째! 튼튼한 바닥 판을 깔아요!' },
+    { step: 2,  dir: '앞쪽 바닥', az: 0.15,  el: 0.55, dist: 26, lookY: 0.5, voice: '바닥 타일을 촘촘하게 채워요!' },
+    { step: 3,  dir: '안쪽 왼쪽', az: -0.35, el: 0.48, dist: 20, lookY: 1.5, voice: '우와, 안쪽 방 왼쪽을 먼저 꾸며볼까?' },
+    { step: 4,  dir: '안쪽 오른쪽',az: 0.35, el: 0.48, dist: 20, lookY: 1.5, voice: '안쪽 방 오른쪽 소품도 착착!' },
+    { step: 5,  dir: '서쪽(왼쪽)', az: -1.35, el: 0.42, dist: 26, lookY: 2.2, voice: '카메라가 왼쪽으로 슝! 왼쪽 아래 벽을 쌓아요!' },
+    { step: 6,  dir: '서쪽 상단', az: -1.20, el: 0.46, dist: 26, lookY: 3.5, voice: '왼쪽 위 벽과 창문도 튼튼하게!' },
+    { step: 7,  dir: '북쪽(뒤쪽)', az: 2.85,  el: 0.44, dist: 28, lookY: 2.2, voice: '이번엔 뒤쪽으로 돌아가서 뒷벽을 세워요!' },
+    { step: 8,  dir: '북쪽 상단', az: -2.85, el: 0.48, dist: 28, lookY: 3.8, voice: '뒤쪽 높은 벽까지 차곡차곡!' },
+    { step: 9,  dir: '동쪽(오른쪽)',az: 1.35, el: 0.42, dist: 26, lookY: 2.2, voice: '오른쪽 벽으로 이동! 블록이 착착 붙어요!' },
+    { step: 10, dir: '동쪽 창문', az: 1.20,  el: 0.46, dist: 25, lookY: 3.5, voice: '오른쪽 반짝이는 창문을 끼워요!' },
+    { step: 11, dir: '남쪽 정면', az: -0.15, el: 0.38, dist: 24, lookY: 2.0, voice: '다시 앞쪽으로! 멋진 정면 입구를 만들어요!' },
+    { step: 12, dir: '정면 유리창',az: 0.15,  el: 0.40, dist: 24, lookY: 3.2, voice: '투명한 앞쪽 유리창이 반짝반짝!' },
+    { step: 13, dir: '왼쪽 2층',  az: -0.75, el: 0.48, dist: 29, lookY: 4.8, voice: '더 높이 올라가 볼까? 왼쪽 윗부분 조립!' },
+    { step: 14, dir: '오른쪽 2층',az: 0.75,  el: 0.48, dist: 29, lookY: 4.8, voice: '오른쪽 윗부분도 균형 있게 착착!' },
+    { step: 15, dir: '지붕 위',   az: -0.30, el: 0.62, dist: 31, lookY: 6.0, voice: '위에서 내려다보며 멋진 지붕을 덮어요!' },
+    { step: 16, dir: '지붕 장식', az: 0.30,  el: 0.56, dist: 30, lookY: 6.8, voice: '지붕 테두리와 높은 기둥을 세워요!' },
+    { step: 17, dir: '앞마당',    az: -0.45, el: 0.36, dist: 25, lookY: 2.2, voice: '앞마당에 귀여운 소품들을 놓아줄까?' },
+    { step: 18, dir: '핵심 장치 1',az: 0.40,  el: 0.38, dist: 26, lookY: 4.5, voice: '가장 중요한 핵심 부품이 합체됩니다!' },
+    { step: 19, dir: '상징 간판', az: -0.10, el: 0.34, dist: 27, lookY: 6.2, voice: '우와! 멀리서도 한눈에 보이는 대표 상징 합체!' },
+    { step: 20, dir: '전체 완성쇼',az: 0.0,   el: 0.52, dist: 42, lookY: 3.5, voice: '짜잔! 스무 단계 조립 완성! 정말 대단해 시현아!' }
+];
+
+// 파츠 한 개를 공간 좌표(동/서/남/북/안쪽/높이)에 따라 0~19(20단계)로 자동 분류
+function classifyPartTo20Steps(p, maxY) {
+    if (p.explicitStep !== undefined) return Math.max(0, Math.min(19, p.explicitStep));
+    const y = p.layerY;
+    const x = p.x, z = p.z;
+
+    // 1~2단계: 바닥 타일
+    if (y <= 0.32) {
+        return (Math.abs(x) > 3.2 || Math.abs(z) > 2.6) ? 0 : 1;
+    }
+    const normY = y / Math.max(4.0, maxY);
+
+    // 3~4단계: 건물 안쪽(실내 가구/중앙 코어) 하단
+    if (normY < 0.36 && Math.abs(x) <= 2.3 && Math.abs(z) <= 1.8) {
+        return x <= 0 ? 2 : 3;
+    }
+    // 5~12단계: 동·서·남·북 1층 벽과 창문
+    if (normY < 0.52) {
+        if (x < -2.0) return normY < 0.26 ? 4 : 5;       // 서쪽(왼쪽) 벽 하단 / 상단
+        if (z < -1.2) return normY < 0.26 ? 6 : 7;       // 북쪽(뒤쪽) 벽 하단 / 상단
+        if (x > 2.0)  return normY < 0.26 ? 8 : 9;       // 동쪽(오른쪽) 벽 하단 / 상단
+        return (p.opts && p.opts.glass) ? 11 : 10;       // 남쪽(정면) 기둥 / 유리창
+    }
+    // 13~14단계: 2층/중간 구조물
+    if (normY < 0.72) {
+        return x <= 0 ? 12 : 13;
+    }
+    // 15~16단계: 지붕 및 상부 구조물
+    if (normY < 0.88) {
+        return z <= 0 ? 14 : 15;
+    }
+    // 17~19단계: 앞마당 차량/소품 및 최상단 상징 간판
+    if (z > 2.0 && y < 3.0) return 16;
+    if (normY < 0.95) return 17;
+    return x <= 0 ? 18 : 19;
+}
+
+class HighDetailBuilder {
+    constructor() {
+        this.parts = [];
+        this.currentExplicitStep = undefined;
+    }
+    setStep(step1to20) {
+        this.currentExplicitStep = step1to20 !== undefined ? (step1to20 - 1) : undefined;
+    }
+    brick(x, y, z, w, h, d, color, opts = {}) {
+        const explicitStep = opts.step !== undefined ? opts.step - 1 : this.currentExplicitStep;
+        this.parts.push({ shape: 'box', x, y: y + h / 2, z, w, h, d, color, opts, layerY: y, explicitStep });
+        if (opts.studs !== false && !opts.glass) {
+            const sx = x - w / 2 + 0.5;
+            const sz = z - d / 2 + 0.5;
+            for (let ix = 0; ix < Math.floor(w); ix++) {
+                for (let iz = 0; iz < Math.floor(d); iz++) {
+                    this.parts.push({ shape: 'stud', x: sx + ix, y: y + h + 0.10, z: sz + iz, w: 1, h: 1, d: 1, color, opts, layerY: y, explicitStep });
+                }
+            }
+        }
+    }
+    tiledFloor(cx, y, cz, w, d, c1, c2 = c1, studs = true) {
+        const sx = cx - w / 2 + 1;
+        const sz = cz - d / 2 + 1;
+        for (let ix = 0; ix < w; ix += 2) {
+            for (let iz = 0; iz < d; iz += 2) {
+                const col = (((ix + iz) / 2) % 2 === 0) ? c1 : c2;
+                this.brick(sx + ix, y, sz + iz, 2, 0.3, 2, col, { studs });
+            }
+        }
+    }
+    // 사방(서/북/동/남)이 나뉘어 입체적으로 쌓이는 중공 벽돌 빌더
+    hollowRoomWalls(cx, y, cz, w, hLayers, d, cMain, cSub = cMain) {
+        const layerH = 0.65;
+        const leftX = cx - w / 2 + 0.5;
+        const rightX = cx + w / 2 - 0.5;
+        const backZ = cz - d / 2 + 0.5;
+        const frontZ = cz + d / 2 - 0.5;
+        for (let ly = 0; ly < hLayers; ly++) {
+            const currY = y + ly * layerH;
+            const col = (ly % 2 === 0) ? cMain : cSub;
+            const isTop = (ly === hLayers - 1);
+            // 서쪽 벽
+            this.brick(leftX, currY, cz, 1, layerH, d, col, { studs: isTop });
+            // 동쪽 벽
+            this.brick(rightX, currY, cz, 1, layerH, d, col, { studs: isTop });
+            // 북쪽(뒷) 벽
+            this.brick(cx, currY, backZ, w - 2, layerH, 1, col, { studs: isTop });
+            // 남쪽(앞) 벽 양옆 기둥
+            this.brick(leftX + 1.5, currY, frontZ, 2, layerH, 1, col, { studs: isTop });
+            this.brick(rightX - 1.5, currY, frontZ, 2, layerH, 1, col, { studs: isTop });
+        }
+    }
+    brickWall(cx, y, cz, w, hLayers, d, c1, c2 = c1) {
+        // 기존 호환 + 동서남북 카메라뷰에서 각 벽이 따로 쌓이도록 중공 구조 결합
+        if (w >= 6 && d >= 3.5 && hLayers >= 5) {
+            this.hollowRoomWalls(cx, y, cz, w, hLayers, d, c1, c2);
+            return;
+        }
+        const layerH = 0.65;
+        for (let ly = 0; ly < hLayers; ly++) {
+            const currY = y + ly * layerH;
+            const col = (ly % 2 === 0) ? c1 : c2;
+            if (w >= d) {
+                const sx = cx - w / 2 + 1;
+                for (let ix = 0; ix < w; ix += 2) {
+                    this.brick(sx + ix, currY, cz, Math.min(2, w - ix), layerH, d, col, { studs: ly === hLayers - 1 });
+                }
+            } else {
+                const sz = cz - d / 2 + 1;
+                for (let iz = 0; iz < d; iz += 2) {
+                    this.brick(cx, currY, sz + iz, w, layerH, Math.min(2, d - iz), col, { studs: ly === hLayers - 1 });
+                }
+            }
+        }
+    }
+    cyl(x, y, z, r, h, color, opts = {}, rotX = 0, rotZ = 0) {
+        const explicitStep = opts.step !== undefined ? opts.step - 1 : this.currentExplicitStep;
+        this.parts.push({ shape: 'cyl', x, y: y + h / 2, z, w: r * 2, h, d: r * 2, color, opts, rotX, rotZ, layerY: y, explicitStep });
+    }
+    compile(animateSteps = true, fixedStageCount = 20) {
+        const root = new THREE.Group();
+        const buckets = new Map();
+        let maxY = 1, minY = 0;
+        this.parts.forEach(p => { if (p.layerY > maxY) maxY = p.layerY; if (p.layerY < minY) minY = p.layerY; });
+
+        const stageCount = animateSteps ? fixedStageCount : 1;
+        const stageGroups = Array.from({ length: stageCount }, () => new THREE.Group());
+        const stageCenters = Array.from({ length: stageCount }, () => new THREE.Vector3());
+        const stageCounts = new Array(stageCount).fill(0);
+
+        stageGroups.forEach(sg => root.add(sg));
+
+        this.parts.forEach(p => {
+            let stage = 0;
+            if (animateSteps) {
+                if (fixedStageCount === 20) {
+                    stage = classifyPartTo20Steps(p, maxY);
+                } else {
+                    // 아래에서 위로 고르게 나눈다 (매달린 배처럼 0보다 낮은 조각도 있다)
+                    stage = Math.max(0, Math.min(fixedStageCount - 1, Math.floor(((p.layerY - minY) / (maxY - minY + 0.1)) * fixedStageCount)));
+                }
+            }
+            stageCenters[stage].x += p.x;
+            stageCenters[stage].y += p.y;
+            stageCenters[stage].z += p.z;
+            stageCounts[stage]++;
+
+            const bKey = `${stage}_${p.shape}_${p.color}_${p.opts.emissive ? 1 : 0}_${p.opts.glass ? 1 : 0}_${p.opts.metal ? 1 : 0}`;
+            if (!buckets.has(bKey)) buckets.set(bKey, { stage, shape: p.shape, color: p.color, opts: p.opts, list: [] });
+            buckets.get(bKey).list.push(p);
+        });
+
+        // 비어 있는 스텝이 없도록 인접 스텝과 균등 분배 보장
+        const dummy = new THREE.Object3D();
+        buckets.forEach(b => {
+            const geo = b.shape === 'box' ? unitBoxGeo : (b.shape === 'cyl' ? unitCylGeo : studGeo);
+            const mat = getBrickMat(b.color, b.opts);
+            const inst = new THREE.InstancedMesh(geo, mat, b.list.length);
+            inst.castShadow = !b.opts.glass;
+            inst.receiveShadow = true;
+
+            b.list.forEach((p, idx) => {
+                dummy.position.set(p.x, p.y, p.z);
+                dummy.rotation.set(p.rotX || 0, p.rotY || 0, p.rotZ || 0);
+                if (b.shape === 'stud') dummy.scale.set(1, 1, 1);
+                else dummy.scale.set(p.w, p.h, p.d);
+                dummy.updateMatrix();
+                inst.setMatrixAt(idx, dummy.matrix);
+            });
+            inst.instanceMatrix.needsUpdate = true;
+            stageGroups[b.stage].add(inst);
+        });
+
+        stageCenters.forEach((vec, idx) => {
+            if (stageCounts[idx] > 0) vec.divideScalar(stageCounts[idx]);
+            else vec.set(0, 2.5, 0);
+        });
+
+        root.userData.stageGroups = stageGroups;
+        root.userData.stageCenters = stageCenters;
+        return root;
+    }
+}
+
+// 놀이기구의 움직이는 파츠(대관람차 바퀴, 바이킹 배, 드롭 타워 고리, 회전목마)를 본체 스텝 17~20에 연동시키는 헬퍼
+function attachDynamicSubStages(root, movingGroup) {
+    if (!root.userData.stageGroups || root.userData.stageGroups.length < 20) return;
+    const subStages = movingGroup.userData.stageGroups || [];
+    // movingGroup의 4개 서브 스테이지를 본체 17, 18, 19, 20번째 단계와 함께 등장하도록 연결
+    subStages.forEach((ssg, idx) => {
+        const targetIdx = Math.min(19, 16 + idx);
+        if (!root.userData.linkedSubStages) root.userData.linkedSubStages = [];
+        root.userData.linkedSubStages.push({ stepIndex: targetIdx, group: ssg });
+    });
+}
+
+/* ============================================================================
+ * 6. 블록으로 만든 건물 · 놀이기구 · 자연 · 로봇 모형
+ * ============================================================================ */
+// 🏥 [1] 병원 & 구급차 (실내 진찰실 + 초록 십자 간판 + 구급차)
+function buildHospitalModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 10, 0xFFFFFF, 0xE0F2FE, true);
+    // [실내 3~4단계] 파란 진찰 침대 & 하얀 의료 모니터
+    b.brick(-2.5, 0.35, -1.5, 2.2, 0.9, 1.4, 0x0066FF);
+    b.brick(-2.5, 1.25, -2.0, 0.8, 0.4, 0.5, 0xFFFFFF);
+    b.brick(0.5, 0.35, -1.5, 1.8, 1.4, 1.2, 0x28CD41, { emissive: true });
+    // [동서남북 벽 5~14단계]
+    b.brickWall(-1.5, 0.3, -1.5, 9, 10, 5, 0xFFFFFF, 0x80D8FF);
+    // 응급실 정면 입구 & 빨간 캐노피
+    b.brick(-1.5, 0.3, 1.2, 5.2, 2.6, 0.3, 0x80D8FF, { glass: true, emissive: true });
+    b.brick(-1.5, 2.9, 1.9, 6.0, 0.6, 2.0, 0xFF2A2A);
+    [-4.2, -1.5, 1.2].forEach(wx => {
+        b.brick(wx, 3.8, 1.1, 2.0, 1.5, 0.25, 0x00B8FF, { glass: true, emissive: true });
+        b.brick(wx, 5.6, 1.1, 2.0, 1.5, 0.25, 0x00B8FF, { glass: true, emissive: true });
+    });
+    // [지붕 & 상징 파츠] 옥상 헬기장 + 멀리서도 보이는 초록 십자 간판
+    b.brick(-1.5, 6.8, -1.5, 9.6, 0.45, 5.6, 0x28CD41);
+    b.cyl(-1.5, 7.25, -1.5, 2.2, 0.15, 0xFFCC00);
+    b.brick(-1.5, 7.3, 0.9, 4.2, 3.6, 1.0, 0xFFFFFF);
+    b.brick(-1.5, 8.9, 1.5, 3.0, 0.95, 0.45, 0x28CD41, { emissive: true });
+    b.brick(-1.5, 7.9, 1.5, 0.95, 3.0, 0.45, 0x28CD41, { emissive: true });
+    // 🚑 통통한 구급차
+    const ax = 3.6, az = 2.8;
+    b.brick(ax, 0.5, az, 4.4, 1.7, 2.2, 0xFFFFFF);
+    b.brick(ax, 1.15, az, 4.5, 0.45, 2.25, 0xFF2A2A);
+    b.brick(ax + 1.6, 1.25, az, 1.2, 0.9, 2.0, 0x80D8FF, { glass: true });
+    b.brick(ax + 1.1, 2.2, az, 0.8, 0.4, 1.6, 0xFF2A2A, { emissive: true });
+    [-1.4, 1.4].forEach(wx => {
+        b.cyl(ax + wx, 0.28, az - 1.1, 0.48, 0.35, 0x1E293B, {}, Math.PI/2, 0);
+        b.cyl(ax + wx, 0.28, az + 1.1, 0.48, 0.35, 0x1E293B, {}, Math.PI/2, 0);
+    });
+    return b.compile(!isPreview, 20);
+}
+
+// 🍔 [2] 햄버거집 (실내 주방 그릴·카운터 + 지붕 위 커다란 햄버거 간판)
+function buildBurgerShopModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 10, 0x475569, 0x64748B, false);
+    b.tiledFloor(0, 0.06, -0.5, 10, 7, 0xFFFFFF, 0xFFF3B0, true);
+    // [실내 3~4단계] 햄버거 주방 그릴 & 빨간 주문 카운터
+    b.brick(-2.0, 0.4, -2.0, 2.4, 1.2, 1.4, 0x94A3B8, { metal: true });
+    b.brick(1.8, 0.4, -1.2, 2.6, 1.2, 1.2, 0xFF2A2A);
+    b.brick(1.8, 1.6, -1.2, 2.2, 0.5, 0.4, 0xFFCC00, { emissive: true });
+    // [동서남북 매장 벽]
+    b.brickWall(0, 0.35, -1.8, 9, 6, 4.2, 0xFFFFFF, 0xFF2A2A);
+    b.brick(0, 1.1, 0.38, 8.2, 2.5, 0.25, 0x80D8FF, { glass: true, emissive: true });
+    // 노란 지붕 처마
+    b.brick(0, 4.3, -1.8, 10.0, 0.65, 5.2, 0xFFCC00, { emissive: true });
+    // 앞마당 빨간 파라솔
+    [-3.8, 3.8].forEach(px => {
+        b.cyl(px, 0.35, 2.2, 0.2, 1.9, 0xFFFFFF);
+        b.brick(px, 2.2, 2.2, 2.5, 0.5, 2.5, 0xFF2A2A);
+    });
+    // [상징 파츠] 기둥 위에 올린 커다란 햄버거 간판
+    b.cyl(0, 4.95, -1.0, 0.45, 1.6, 0xFFFFFF);
+    b.cyl(0, 6.55, -1.0, 2.3, 0.7, 0xFF9500);
+    b.cyl(0, 7.25, -1.0, 2.4, 0.4, 0x8D5524);
+    b.cyl(0, 7.65, -1.0, 2.5, 0.3, 0xFFCC00, { emissive: true });
+    b.cyl(0, 7.95, -1.0, 2.45, 0.3, 0x28CD41);
+    b.cyl(0, 8.25, -1.0, 2.3, 0.9, 0xFF9500);
+    // 지붕 위 작은 햄버거 & 감자튀김
+    b.cyl(-3.6, 5.0, -1.6, 1.4, 0.5, 0xFF8800);
+    b.cyl(-3.6, 5.5, -1.6, 1.45, 0.35, 0x28CD41);
+    b.cyl(-3.6, 5.85, -1.6, 1.4, 0.55, 0xFF9500);
+    b.brick(3.6, 5.0, -1.6, 1.8, 1.4, 1.1, 0xFF2A2A);
+    b.brick(3.6, 6.4, -1.6, 1.5, 0.8, 0.7, 0xFFCC00, { emissive: true });
+    return b.compile(!isPreview, 20);
+}
+
+// 🏫 [3] 학교 & 노란 스쿨버스
+function buildSchoolModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 10, 0x28CD41, 0x3CE055, true);
+    // 실내 칠판과 책상
+    b.brick(-1.8, 0.4, -2.2, 2.0, 1.0, 1.2, 0xFF8800);
+    b.brick(1.8, 0.4, -2.2, 2.0, 1.0, 1.2, 0xFF8800);
+    b.brickWall(0, 0.3, -2.2, 11, 8, 4.5, 0xFFCC00, 0xFF9500);
+    [-3.8, 0, 3.8].forEach(wx => {
+        b.brick(wx, 1.0, 0.1, 2.3, 1.6, 0.25, 0x80D8FF, { glass: true, emissive: true });
+        b.brick(wx, 3.4, 0.1, 2.3, 1.6, 0.25, 0x80D8FF, { glass: true, emissive: true });
+    });
+    for (let s = 0; s < 4; s++) {
+        b.brick(0, 5.5 + s * 0.45, -2.2, 11.8 - s * 1.0, 0.45, 5.2 - s * 0.6, 0xFF2A2A);
+    }
+    b.brick(0, 7.0, -1.5, 3.4, 2.5, 2.6, 0xFFFFFF);
+    b.cyl(0, 8.0, -0.1, 1.05, 0.25, 0xFFCC00, { emissive: true }, Math.PI/2, 0);
+    // 🚌 스쿨버스
+    const bx = 2.6, bz = 3.0;
+    b.brick(bx, 0.5, bz, 5.2, 1.6, 2.1, 0xFFCC00);
+    b.brick(bx, 1.35, bz, 4.8, 0.65, 2.15, 0x80D8FF, { glass: true });
+    b.brick(bx, 2.05, bz, 5.0, 0.3, 2.0, 0xFF8800);
+    [-1.6, 1.6].forEach(wx => {
+        b.cyl(bx + wx, 0.28, bz - 1.05, 0.46, 0.32, 0x1E293B, {}, Math.PI/2, 0);
+        b.cyl(bx + wx, 0.28, bz + 1.05, 0.46, 0.32, 0x1E293B, {}, Math.PI/2, 0);
+    });
+    return b.compile(!isPreview, 20);
+}
+
+// 🚉 [4] 기차역
+function buildGrandStationModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 8, 0xCBD5E1, 0xFFFFFF, false);
+    for (let x = -6; x <= 6; x += 1) b.brick(x, 0.3, 3.4, 1, 0.22, 1, 0xFFCC00);
+    b.brick(0, 0.4, -1.5, 3.2, 1.2, 1.4, 0x0066FF); // 매표소
+    b.brickWall(0, 0.3, -1.5, 12, 6, 3.8, 0xFF8800, 0xFFCC00);
+    [-4, 4].forEach(wx => b.brick(wx, 0.8, 0.45, 2.6, 2.6, 0.25, 0x80D8FF, { glass: true, emissive: true }));
+    for (let s = 0; s < 5; s++) b.brick(0, 4.2 + s * 0.45, -1.5, 12.6 - s * 1.2, 0.45, 4.4 - s * 0.6, 0x0066FF);
+    b.brickWall(0, 4.2, -1.5, 4.4, 6, 4, 0xFFFFFF, 0xFFCC00);
+    b.cyl(0, 6.4, 0.6, 1.35, 0.25, 0xFFFFFF, { emissive: true }, Math.PI / 2, 0);
+    for (let s = 0; s < 5; s++) b.brick(0, 7.8 + s * 0.45, -1.5, 4.6 - s * 0.8, 0.45, 4.6 - s * 0.8, 0xFF2A2A);
+    return b.compile(!isPreview, 20);
+}
+
+// 🚒 [5] 소방본부 & 대형 사다리 소방차
+function buildFireHQModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 12, 10, 0xCBD5E1, 0x94A3B8, true);
+    b.brick(-1.5, 0.4, -2.0, 2.4, 1.3, 1.4, 0xFFCC00); // 실내 출동 벨 콘솔
+    b.brickWall(-1.5, 0.3, -2, 7, 8, 4.5, 0xFF2A2A, 0xE01B1B);
+    b.brick(-1.5, 0.3, 0.3, 4.8, 2.8, 0.25, 0x80D8FF, { glass: true, emissive: true });
+    b.cyl(3.2, 0.3, -1.5, 0.3, 5.6, 0xFFCC00, { metal: true });
+    // 대형 사다리 소방차
+    const tx = 1.5, tz = 3.0;
+    b.brick(tx, 0.5, tz, 5.2, 1.3, 2.1, 0xFF2A2A);
+    b.brick(tx + 1.8, 1.5, tz, 1.7, 1.1, 2.0, 0x80D8FF, { glass: true });
+    b.brick(tx + 1.8, 2.6, tz, 0.9, 0.35, 1.4, 0x00B8FF, { emissive: true });
+    for (let s = 0; s < 6; s++) b.brick(tx - 0.5 - s * 0.45, 1.8 + s * 0.38, tz, 1.1, 0.3, 1.3, 0xFFFFFF, { metal: true });
+    for (const wx of [-1.6, 1.6]) for (const wz of [-1.05, 1.05]) {
+        b.cyl(tx + wx, 0.28, tz + wz, 0.48, 0.32, 0x1E293B, {}, Math.PI/2, 0);
+    }
+    return b.compile(!isPreview, 20);
+}
+
+// 🚓 [6] 경찰본부 & 순찰차
+function buildPoliceHQModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 12, 10, 0xCBD5E1, 0xE2E8F0, true);
+    b.brick(-1.5, 0.4, -2.0, 2.4, 1.3, 1.4, 0x00B8FF, { emissive: true }); // 레이더 콘솔
+    b.brickWall(-1.5, 0.3, -2, 7, 8, 4.5, 0xFFFFFF, 0x0066FF);
+    b.brick(-1.5, 1.2, 0.3, 5.0, 3.0, 0.25, 0x80D8FF, { glass: true, emissive: true });
+    // 정면 황금 경찰 배지
+    b.cyl(-1.5, 6.2, 0.5, 1.2, 0.3, 0xFFCC00, { emissive: true }, Math.PI/2, 0);
+    const px = 0.5, pz = 3.0;
+    b.brick(px, 0.5, pz, 4.2, 1.0, 2.0, 0xFFFFFF);
+    b.brick(px, 1.0, pz, 4.3, 0.35, 2.05, 0x0066FF);
+    b.brick(px, 1.35, pz, 2.2, 0.8, 1.8, 0x80D8FF, { glass: true });
+    b.brick(px - 0.3, 2.15, pz, 0.6, 0.35, 1.2, 0xFF2A2A, { emissive: true });
+    b.brick(px + 0.3, 2.15, pz, 0.6, 0.35, 1.2, 0x0066FF, { emissive: true });
+    for (const wx of [-1.25, 1.25]) for (const wz of [-1.0, 1.0]) {
+        b.cyl(px + wx, 0.28, pz + wz, 0.44, 0.3, 0x1E293B, {}, Math.PI/2, 0);
+    }
+    return b.compile(!isPreview, 20);
+}
+
+// 🏢 [7] 높은 빌딩
+function buildSkyscraperModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 10, 10, 0xE2E8F0, 0xFFFFFF, true);
+    for (let f = 0; f < 12; f++) {
+        const y = 0.3 + f * 0.95;
+        b.brick(0, y, 0, 6.4, 0.3, 6.4, 0xFFFFFF);
+        b.brick(0, y + 0.3, 0, 6.0, 0.65, 6.0, 0x00B8FF, { glass: true, emissive: f % 2 === 0 });
+    }
+    b.brick(0, 11.8, 0, 4.5, 1.2, 4.5, 0x0066FF);
+    b.cyl(0, 13.0, 0, 0.25, 2.6, 0xFFCC00, { emissive: true });
+    return b.compile(!isPreview, 20);
+}
+
+// ⛰️ [8] 폭포가 흐르는 대바위산
+function buildMountainWaterfallModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 12, 0x28CD41, 0x3CE055, true);
+    for (let ly = 0; ly < 14; ly++) {
+        const y = 0.3 + ly * 0.75;
+        const w = Math.max(2, 13 - ly * 0.85);
+        const d = Math.max(2, 11 - ly * 0.7);
+        const col = ly >= 11 ? 0xFFFFFF : (ly % 3 === 0 ? 0x64748B : 0x94A3B8);
+        b.brick(0, y, -0.5, w, 0.75, d, col);
+        if (ly < 9) b.brick(-3.5, y, 0.5, Math.max(2, 7 - ly * 0.6), 0.75, Math.max(2, 7 - ly * 0.6), col);
+        if (ly < 11) {
+            b.brick(1.2, y, d / 2 - 0.2, 2.5, 0.8, 0.9, 0x00B8FF, { glass: true, emissive: true });
+            b.brick(1.2, y + 0.1, d / 2 + 0.15, 1.5, 0.45, 0.45, 0xFFFFFF, { studs: false });
+        }
+    }
+    b.brick(1.2, 0.2, 4.2, 5.2, 0.35, 3.4, 0x0066FF, { glass: true, emissive: true });
+    return b.compile(!isPreview, 20);
+}
+
+// 🦢 [9] 백조 호수 & 구름다리
+function buildLakeBridgeModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 10, 0x28CD41, 0x3CE055, true);
+    for (let x = -5; x <= 5; x += 2) {
+        for (let z = -3; z <= 3; z += 2) {
+            b.brick(x, 0.2, z, 2, 0.35, 2, (x + z) % 4 === 0 ? 0x0066FF : 0x00B8FF, { glass: true, emissive: true });
+        }
+    }
+    for (let s = -3; s <= 3; s++) {
+        const archY = 0.5 + (3 - Math.abs(s)) * 0.48;
+        b.brick(0, archY, s * 1.2, 3.0, 0.38, 1.2, 0xFF8800);
+        b.brick(-1.3, archY + 0.38, s * 1.2, 0.35, 0.75, 1.2, 0xFF2A2A);
+        b.brick(1.3, archY + 0.38, s * 1.2, 0.35, 0.75, 1.2, 0xFF2A2A);
+    }
+    [[-3.2, -1.2], [3.5, 1.5]].forEach(([sx, sz]) => {
+        b.brick(sx, 0.55, sz, 1.3, 0.55, 1.7, 0xFFFFFF);
+        b.brick(sx, 1.05, sz + 0.6, 0.45, 0.95, 0.45, 0xFFFFFF);
+        b.brick(sx, 1.55, sz + 0.95, 0.4, 0.3, 0.45, 0xFF8800, { studs: false });
+    });
+    return b.compile(!isPreview, 20);
+}
+
+// 🎢 [10] 놀이동산: 360도 슈퍼 루프 롤러코스터 (20단계 + 움직이는 코스터 열차!)
+function buildRollerCoasterModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 16, 10, 0xFFCC00, 0xFF3377, true);
+    for (let x = -7; x <= 7; x += 2) {
+        const h = 2.5 + Math.cos((x / 7) * Math.PI) * 2.2;
+        b.cyl(x, 0.3, 2.5, 0.28, h, 0xFFFFFF);
+        b.brick(x, 0.3 + h, 2.5, 2.1, 0.45, 1.5, 0xFF2A2A);
+        b.brick(x, 0.75 + h, 2.5, 1.8, 0.25, 0.5, 0xFFCC00);
+    }
+    const loopR = 4.6;
+    for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const lx = Math.cos(ang) * loopR;
+        const ly = 5.3 + Math.sin(ang) * loopR;
+        b.brick(lx, ly, -1.0, 1.3, 0.55, 1.5, i % 2 === 0 ? 0xFF2A2A : 0xFFCC00, { emissive: i % 2 === 0 });
+    }
+    b.cyl(-3.5, 0.3, -1.0, 0.38, 5.4, 0x0066FF);
+    b.cyl(3.5, 0.3, -1.0, 0.38, 5.4, 0x0066FF);
+    [-2.2, 0, 2.2].forEach((cx, idx) => {
+        b.brick(cx, 5.3, 2.5, 1.9, 0.85, 1.5, idx === 0 ? 0x0066FF : 0x28CD41, { step: 18 + idx });
+        b.brick(cx + 0.4, 6.0, 2.5, 0.9, 0.55, 1.3, 0xFFCC00, { step: 18 + idx });
+    });
+    return b.compile(!isPreview, 20);
+}
+
+// 🚢 [11] 놀이동산: 해적선 바이킹 (20단계 연동 스윙!)
+function buildPirateShipVikingModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 12, 10, 0x00B8FF, 0xFFCC00, true);
+    for (let h = 0; h < 11; h++) {
+        const y = 0.3 + h * 0.65;
+        const sp = (11 - h) * 0.28;
+        [-2.2, 2.2].forEach(z => {
+            b.brick(-sp, y, z, 0.75, 0.65, 0.75, 0x0066FF);
+            b.brick(sp, y, z, 0.75, 0.65, 0.75, 0x0066FF);
+        });
+    }
+    b.cyl(0, 7.2, 0, 0.65, 5.2, 0xFFCC00, { metal: true }, Math.PI/2, 0);
+    const root = b.compile(!isPreview, 20);
+
+    const shipB = new HighDetailBuilder();
+    shipB.brick(-0.2, -5.0, 0, 0.55, 5.0, 3.6, 0xFFCC00);
+    for (let s = 0; s < 5; s++) {
+        shipB.brick(0, -5.8 + s * 0.42, 0, 5.4 + s * 1.1, 0.45, 3.1, 0xFF8800);
+    }
+    shipB.brick(0, -3.7, 0, 9.4, 0.4, 3.3, 0xFF2A2A, { emissive: true });
+    shipB.cyl(0, -5.0, 0, 0.28, 4.6, 0xFFFFFF);
+    shipB.brick(0, -3.1, 0.3, 4.0, 2.3, 0.25, 0xFFFFFF);
+    const shipGroup = shipB.compile(!isPreview, 4);
+    shipGroup.position.set(0, 7.2, 0);
+    root.add(shipGroup);
+    root.userData.swingingShip = shipGroup;
+    attachDynamicSubStages(root, shipGroup);
+    return root;
+}
+
+// 🗼 [12] 놀이동산: 드롭 타워 (오르내리는 고리)
+function buildDropTowerModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 10, 10, 0xFF3377, 0xFFCC00, true);
+    for (let h = 0; h < 18; h++) {
+        b.brick(0, 0.3 + h * 0.7, 0, 2.2, 0.7, 2.2, h % 2 === 0 ? 0xFF2A2A : 0xFFFFFF);
+    }
+    b.cyl(0, 12.8, 0, 2.8, 1.3, 0xFFCC00, { emissive: true });
+    const root = b.compile(!isPreview, 20);
+
+    const ringB = new HighDetailBuilder();
+    ringB.brick(0, 0, 0, 4.8, 0.85, 4.8, 0x0066FF, { emissive: true });
+    for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        ringB.brick(Math.cos(ang) * 2.5, -0.3, Math.sin(ang) * 2.5, 0.95, 0.95, 0.95, 0xFFCC00);
+    }
+    const dropGroup = ringB.compile(!isPreview, 4);
+    dropGroup.position.set(0, 4.0, 0);
+    root.add(dropGroup);
+    root.userData.dropRing = dropGroup;
+    attachDynamicSubStages(root, dropGroup);
+    return root;
+}
+
+// 🎡 [13] 놀이동산: 네온 대관람차 (20단계 연동 회전!)
+function buildFerrisWheelModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 12, 10, 0xFFCC00, 0xFF3377, true);
+    for (let h = 0; h < 11; h++) {
+        const y = 0.3 + h * 0.65;
+        const sp = (11 - h) * 0.25;
+        [-1.8, 1.8].forEach(z => {
+            b.brick(-sp, y, z, 0.65, 0.65, 0.65, 0xFFFFFF);
+            b.brick(sp, y, z, 0.65, 0.65, 0.65, 0xFFFFFF);
+        });
+    }
+    const root = b.compile(!isPreview, 20);
+    const wb = new HighDetailBuilder();
+    const radius = 5.4;
+    const cols = [0xFF2A2A, 0xFFCC00, 0x28CD41, 0x0066FF, 0x9B51E0];
+    for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const rx = Math.cos(ang) * radius, ry = Math.sin(ang) * radius;
+        const col = cols[i % cols.length];
+        wb.brick(rx, ry, -1.0, 1.25, 0.55, 0.45, col, { emissive: true });
+        wb.brick(rx, ry, 1.0, 1.25, 0.55, 0.45, col, { emissive: true });
+        if (i % 3 === 0) wb.brick(rx, ry - 0.8, 0, 1.7, 1.3, 1.9, col);
+    }
+    const wg = wb.compile(!isPreview, 4);
+    wg.position.set(0, 7.8, 0);
+    root.add(wg);
+    root.userData.rotatingWheel = wg;
+    attachDynamicSubStages(root, wg);
+    return root;
+}
+
+// 🎠 [14] 놀이동산: 멜로디 회전목마
+function buildCarouselModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 10, 10, 0xFFCC00, 0xFF3377, true);
+    b.cyl(0, 0.3, 0, 4.5, 0.45, 0xFFCC00);
+    b.cyl(0, 0.75, 0, 0.95, 4.0, 0xFFFFFF, { emissive: true });
+    for (let s = 0; s < 6; s++) b.cyl(0, 4.6 + s * 0.45, 0, 4.7 - s * 0.7, 0.45, s % 2 === 0 ? 0xFF2A2A : 0xFFFFFF);
+    const root = b.compile(!isPreview, 20);
+    const hb = new HighDetailBuilder();
+    const hCols = [0xFFFFFF, 0xFF3377, 0x00B8FF, 0xFFCC00, 0x9B51E0, 0x28CD41];
+    for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const hx = Math.cos(ang) * 3.0, hz = Math.sin(ang) * 3.0;
+        hb.cyl(hx, 0.7, hz, 0.16, 3.8, 0xFFCC00, { metal: true });
+        hb.brick(hx, 1.8, hz, 1.1, 0.85, 1.6, hCols[i]);
+    }
+    const sg = hb.compile(!isPreview, 4);
+    root.add(sg);
+    root.userData.spinningCarousel = sg;
+    attachDynamicSubStages(root, sg);
+    return root;
+}
+
+// 🏰 [15] 놀이동산: 그랜드 황금성
+function buildGrandCastleModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 14, 12, 0x28CD41, 0x3CE055, true);
+    b.brickWall(0, 0.3, -4.5, 11, 7, 1.2, 0xFFFFFF, 0xE2E8F0);
+    b.brickWall(-5, 0.3, 0, 1.2, 7, 9, 0xFFFFFF, 0xE2E8F0);
+    b.brickWall(5, 0.3, 0, 1.2, 7, 9, 0xFFFFFF, 0xE2E8F0);
+    [[-5, -4.5], [5, -4.5], [-5, 4.5], [5, 4.5]].forEach(([tx, tz]) => {
+        b.cyl(tx, 0.3, tz, 1.6, 5.5, 0xFFFFFF);
+        for (let s = 0; s < 5; s++) b.cyl(tx, 5.8 + s * 0.45, tz, 1.8 - s * 0.32, 0.45, 0x0066FF);
+    });
+    b.brickWall(0, 0.3, -1, 5, 11, 5, 0xFFCC00, 0xFF9500);
+    for (let s = 0; s < 5; s++) b.cyl(0, 7.2 + s * 0.5, -1, 2.9 - s * 0.45, 0.5, 0xFF2A2A, { emissive: true });
+    return b.compile(!isPreview, 20);
+}
+
+// 🤖 [16~19] 로봇·우주 4종
+function buildGiantRobotModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 12, 10, 0x334155, 0x475569, true);
+    [-1.8, 1.8].forEach(lx => {
+        b.brick(lx, 0.3, 0.4, 2.0, 0.9, 2.8, 0xFF2A2A);
+        b.brickWall(lx, 1.2, 0, 1.8, 8, 2.0, 0x0066FF, 0xFFFFFF);
+    });
+    b.brickWall(0, 6.2, 0, 5.8, 6, 3.0, 0x0066FF, 0x0044CC);
+    b.cyl(0, 8.2, 1.55, 1.0, 0.35, 0x00B8FF, { emissive: true }, Math.PI / 2, 0);
+    [-3.9, 3.9].forEach(ax => {
+        b.brick(ax, 8.8, 0, 2.3, 1.9, 2.5, 0xFF2A2A);
+        b.brickWall(ax, 6.4, 0.4, 1.5, 4, 1.5, 0xFFFFFF, 0x0066FF);
+    });
+    for (let s = 0; s < 7; s++) b.brick(-3.9, 7.5 + s * 0.6, 1.9, 0.5, 0.6, 0.35, 0x28CD41, { emissive: true });
+    b.brick(4.7, 6.0, 1.2, 0.6, 3.9, 2.7, 0xFFCC00, { emissive: true });
+    b.brick(0, 10.2, 0, 2.5, 2.3, 2.5, 0xFFFFFF);
+    b.brick(0, 11.2, 1.3, 1.9, 0.55, 0.25, 0xFFCC00, { emissive: true });
+    return b.compile(!isPreview, 20);
+}
+
+function buildUfoLabModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 10, 10, 0x334155, 0x1E293B, true);
+    b.cyl(0, 0.3, 0, 3.3, 2.4, 0x64748B, { metal: true });
+    b.cyl(0, 2.7, 0, 1.3, 2.2, 0x00B8FF, { glass: true, emissive: true });
+    const root = b.compile(!isPreview, 20);
+
+    const ufoB = new HighDetailBuilder();
+    ufoB.cyl(0, 0, 0, 4.3, 0.65, 0xCBD5E1, { metal: true });
+    ufoB.cyl(0, 0.5, 0, 2.3, 1.3, 0x28CD41, { glass: true, emissive: true });
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        ufoB.brick(Math.cos(ang) * 3.8, 0.1, Math.sin(ang) * 3.8, 0.85, 0.45, 0.85, 0xFFCC00, { emissive: true });
+    }
+    const ufoGroup = ufoB.compile(!isPreview, 4);
+    ufoGroup.position.set(0, 5.2, 0);
+    root.add(ufoGroup);
+    root.userData.spinningCarousel = ufoGroup;
+    attachDynamicSubStages(root, ufoGroup);
+    return root;
+}
+
+function buildRobotDinoModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 10, 10, 0x334155, 0x1E293B, true);
+    [-1.6, 1.6].forEach(lx => b.brickWall(lx, 0.3, 0, 1.6, 6, 2.1, 0x28CD41, 0x94A3B8));
+    for (let s = 0; s < 5; s++) b.brick(0, 3.5 + s * 0.5, -1.2 + s * 0.6, 3.3, 1.25, 2.9, 0x28CD41, { metal: true });
+    b.brick(0, 6.5, 2.4, 2.9, 1.9, 3.3, 0xFFFFFF, { metal: true });
+    b.brick(0, 7.2, 4.1, 2.3, 0.5, 0.35, 0xFF2A2A, { emissive: true });
+    return b.compile(!isPreview, 20);
+}
+
+function buildRocketBaseModel(isPreview = false) {
+    const b = new HighDetailBuilder();
+    b.tiledFloor(0, 0, 0, 10, 10, 0x334155, 0x1E293B, true);
+    for (let h = 0; h < 14; h++) b.brick(-2.8, 0.3 + h * 0.65, -1.2, 1.9, 0.65, 1.9, h % 2 === 0 ? 0xFF2A2A : 0xFFFFFF);
+    b.cyl(1.0, 0.6, -1.2, 1.25, 9.0, 0xFF8800);
+    b.cyl(1.0, 1.2, 0.4, 0.95, 6.6, 0xFFFFFF);
+    b.brick(1.0, 2.2, 0.4, 5.0, 1.9, 0.35, 0xFFFFFF);
+    return b.compile(!isPreview, 20);
+}
+
+/* ============================================================================
+ * 7. 고를 수 있는 것 전체 목록 (그림 + 짧은 이름 + 색각 배려 도형)
+ * ============================================================================ */
+const CATS = [
+  { id: 'city',   ic: '🏘️', name: '마을' },
+  { id: 'park',   ic: '🎡', name: '놀이동산' },
+  { id: 'nature', ic: '⛰️', name: '산과 호수' },
+  { id: 'robot',  ic: '🤖', name: '로봇 우주' },
+  { id: 'rail',   ic: '🚂', name: '기차 블록' }
+];
+const CATALOG = [
+  { id: 'burger',   cat: 'city', sym: '★', name: '햄버거집', w: 14, d: 10, h: 9,  builder: buildBurgerShopModel, sound: 'chime' },
+  { id: 'hospital', cat: 'city', sym: '♥', name: '병원',     w: 14, d: 10, h: 9,  builder: buildHospitalModel, sound: 'siren' },
+  { id: 'school',   cat: 'city', sym: '■', name: '학교',     w: 14, d: 10, h: 9,  builder: buildSchoolModel, sound: 'chime' },
+  { id: 'station',  cat: 'city', sym: '▲', name: '기차역',   w: 14, d: 8,  h: 10, builder: buildGrandStationModel, sound: 'chime', autoTracks: true },
+  { id: 'fire',     cat: 'city', sym: '♥', name: '소방서',   w: 12, d: 10, h: 8,  builder: buildFireHQModel, sound: 'siren' },
+  { id: 'police',   cat: 'city', sym: '●', name: '경찰서',   w: 12, d: 10, h: 8,  builder: buildPoliceHQModel, sound: 'siren' },
+  { id: 'tower',    cat: 'city', sym: '◆', name: '높은 빌딩', w: 10, d: 10, h: 14, builder: buildSkyscraperModel, sound: 'chime' },
+
+  { id: 'coaster',  cat: 'park', sym: '★', name: '롤러코스터', w: 16, d: 10, h: 11, builder: buildRollerCoasterModel, sound: 'chime' },
+  { id: 'viking',   cat: 'park', sym: '▲', name: '바이킹',   w: 12, d: 10, h: 9,  builder: buildPirateShipVikingModel, sound: 'chime' },
+  { id: 'drop',     cat: 'park', sym: '●', name: '드롭 타워', w: 10, d: 10, h: 14, builder: buildDropTowerModel, sound: 'chime' },
+  { id: 'ferris',   cat: 'park', sym: '✿', name: '대관람차', w: 12, d: 10, h: 14, builder: buildFerrisWheelModel, sound: 'chime' },
+  { id: 'carousel', cat: 'park', sym: '♥', name: '회전목마', w: 10, d: 10, h: 8,  builder: buildCarouselModel, sound: 'chime' },
+  { id: 'castle',   cat: 'park', sym: '👑', name: '큰 성',   w: 14, d: 12, h: 11, builder: buildGrandCastleModel, sound: 'chime' },
+
+  { id: 'mountain', cat: 'nature', sym: '▲', name: '폭포 산',  w: 14, d: 12, h: 11, builder: buildMountainWaterfallModel, sound: 'chime' },
+  { id: 'lake',     cat: 'nature', sym: '💧', name: '호수 다리', w: 14, d: 10, h: 4, builder: buildLakeBridgeModel, sound: 'chime' },
+  { id: 'tree',     cat: 'nature', sym: '🌲', name: '나무',    w: 2, d: 2, h: 3.2, type: 'tree', color: 0x28CD41 },
+
+  { id: 'robot',    cat: 'robot', sym: '⚡', name: '큰 로봇',  w: 12, d: 10, h: 13, builder: buildGiantRobotModel, sound: 'robot' },
+  { id: 'ufo',      cat: 'robot', sym: '●', name: '유에프오', w: 10, d: 10, h: 8,  builder: buildUfoLabModel, sound: 'robot' },
+  { id: 'dino',     cat: 'robot', sym: '▲', name: '로봇 공룡', w: 10, d: 10, h: 9, builder: buildRobotDinoModel, sound: 'robot' },
+  { id: 'rocket',   cat: 'robot', sym: '🚀', name: '로켓 기지', w: 10, d: 10, h: 11, builder: buildRocketBaseModel, sound: 'robot' },
+
+  { id: 'train',    cat: 'rail', sym: '🚂', name: '기차',     w: 2, d: 2, h: 2.0,  type: 'train', color: 0xFF2A2A },
+  { id: 'track',    cat: 'rail', sym: '🛤️', name: '기찻길',   w: 2, d: 2, h: 0.25, type: 'track', color: 0x8D6E63 },
+  { id: 'road',     cat: 'rail', sym: '🛣️', name: '도로',     w: 2, d: 2, h: 0.2,  type: 'road',  color: 0x334155 },
+  { id: 'red_2x2',    cat: 'rail', sym: '♥', name: '빨강 블록', w: 2, d: 2, h: 1.2, type: 'basic', color: 0xFF2A2A },
+  { id: 'yellow_2x2', cat: 'rail', sym: '★', name: '노랑 블록', w: 2, d: 2, h: 1.2, type: 'basic', color: 0xFFCC00 },
+  { id: 'blue_2x2',   cat: 'rail', sym: '●', name: '파랑 블록', w: 2, d: 2, h: 1.2, type: 'basic', color: 0x0066FF },
+  { id: 'green_2x2',  cat: 'rail', sym: '▲', name: '초록 블록', w: 2, d: 2, h: 1.2, type: 'basic', color: 0x28CD41 }
+];
+const itemById = id => CATALOG.find(item => item.id === id);
+const TRACK_ITEM = itemById('track');
+
+let currentCat = 'city';
+let currentItem = CATALOG[0];
+let isDeleteMode = false;
+let isPaintMode = false;
+let isDragBuildMode = true;   // true: 누르면 짓기 / false: 손가락으로 돌려 보기
+let placementRotation = 0;
+let gameMode = 'free';        // 'free' | 'mission' | 'coop'
+let coopTurn = 1;             // 1: 시현이 차례, 2: 엄마·친구 차례
+let activePaintColor = TOY_PALETTE[0];
+
+/* ============================================================================
+ * 8. 작은 조각(기찻길·기차·도로·나무·기본 블록)과 진열대 그림
+ * ============================================================================ */
+const TRACK_GEO = {
+  center: new THREE.BoxGeometry(1.6, 0.14, 1.6),
+  sleeper: new THREE.BoxGeometry(1.7, 0.14, 0.35),
+  rail: new THREE.BoxGeometry(0.20, 0.26, 1.0)
+};
+function buildTrackVisuals(visualGroup, n, s, w, e) {
+  while (visualGroup.children.length > 0) visualGroup.remove(visualGroup.children[0]);
+  const woodMat = getBrickMat(0x8D5524);
+  const railMat = getBrickMat(0xE2E8F0, { metal: true });
+  const connCount = (n ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0) + (e ? 1 : 0);
+  if (connCount === 0) { n = true; s = true; }
+  else if (connCount === 1) {
+    if (n || s) { n = true; s = true; }
+    if (e || w) { e = true; w = true; }
+  }
+  const center = new THREE.Mesh(TRACK_GEO.center, woodMat);
+  center.position.y = 0.07;
+  visualGroup.add(center);
+  [[n, Math.PI], [s, 0], [w, -Math.PI / 2], [e, Math.PI / 2]].forEach(([open, rot]) => {
+    if (!open) return;
+    const arm = new THREE.Group();
+    arm.rotation.y = rot;
+    const sleeper = new THREE.Mesh(TRACK_GEO.sleeper, woodMat);
+    sleeper.position.set(0, 0.07, 0.65);
+    const railL = new THREE.Mesh(TRACK_GEO.rail, railMat);
+    railL.position.set(-0.5, 0.14, 0.5);
+    const railR = new THREE.Mesh(TRACK_GEO.rail, railMat);
+    railR.position.set(0.5, 0.14, 0.5);
+    arm.add(sleeper, railL, railR);
+    visualGroup.add(arm);
+  });
+}
+
+function createTrainMesh() {
+  const b = new HighDetailBuilder();
+  b.brick(0, 0.2, 0, 1.8, 0.35, 2.6, 0x1E293B);
+  b.brick(0, 0.55, -0.55, 1.7, 1.25, 1.25, 0x0066FF);
+  b.brick(0, 1.8, -0.55, 1.9, 0.3, 1.45, 0xFFCC00);
+  b.cyl(0, 1.05, 0.55, 0.65, 1.35, 0xFF2A2A, {}, Math.PI / 2, 0);
+  b.cyl(0, 1.55, 0.85, 0.28, 0.75, 0xFFCC00);
+  [[-0.85, -0.65], [0.85, -0.65], [-0.85, 0.65], [0.85, 0.65]].forEach(([wx, wz]) => {
+    b.cyl(wx, 0.32, wz, 0.36, 0.24, 0xFFCC00, {}, 0, Math.PI / 2);
+  });
+  return b.compile(false);
+}
+
+function createItemMesh(item, isPreview = false) {
+  if (item.builder) return item.builder(isPreview);
+  const group = new THREE.Group();
+  if (item.type === 'track') {
+    const visualGroup = new THREE.Group();
+    buildTrackVisuals(visualGroup, true, true, false, false);
+    group.add(visualGroup);
+    group.userData.visualGroup = visualGroup;
+    return group;
+  }
+  if (item.type === 'train') { group.add(createTrainMesh()); return group; }
+  const b = new HighDetailBuilder();
+  if (item.type === 'road') {
+    b.brick(0, 0, 0, 2, 0.18, 2, 0x334155, { studs: false });
+    b.brick(0, 0.19, 0, 0.25, 0.05, 1.2, 0xFFCC00, { studs: false });
+  } else if (item.type === 'tree') {
+    b.cyl(0, 0, 0, 0.48, 1.2, 0x8D5524);
+    b.brick(0, 1.2, 0, 2.0, 1.1, 2.0, 0x28CD41);
+    b.brick(0, 2.3, 0, 1.4, 0.9, 1.4, 0x3CE055);
+  } else {
+    b.brick(0, 0, 0, item.w, item.h, item.d, item.color);
+  }
+  group.add(b.compile(false));
+  return group;
+}
+function disposeInstances(root) {
+  root.traverse(child => { if (child.isInstancedMesh) child.dispose(); });
+}
+
+// 진열대 그림: 같은 렌더러로 한 번씩 찍어 둔다 (WebGL 컨텍스트를 하나 더 만들지 않는다).
+const thumbs = new Map();
+(function renderShelfPictures() {
+  const SIZE = 160;
+  const tScene = new THREE.Scene();
+  tScene.background = new THREE.Color(0xE8F6FF);
+  const tCam = new THREE.PerspectiveCamera(34, 1, 0.1, 300);
+  tScene.add(new THREE.HemisphereLight(0xFFFFFF, 0xE0F2FE, 0.95));
+  const keyL = new THREE.DirectionalLight(0xFFFBEB, 1.15);
+  keyL.position.set(22, 38, 32);
+  const rimL = new THREE.DirectionalLight(0xBAE6FD, 0.65);
+  rimL.position.set(-25, 20, -20);
+  tScene.add(keyL, rimL);
+  renderer.setPixelRatio(1);
+  renderer.setSize(SIZE, SIZE, false);
+  CATALOG.forEach(item => {
+    const mesh = createItemMesh(item, true);
+    tScene.add(mesh);
+    const maxDim = Math.max(item.w, item.d, item.h, 2.6);
+    const dist = maxDim * 1.32;
+    const centerY = item.h * 0.44;
+    tCam.position.set(dist * 0.82, centerY + dist * 0.62, dist * 0.98);
+    tCam.lookAt(0, centerY, 0);
+    renderer.render(tScene, tCam);
+    thumbs.set(item.id, canvas.toDataURL('image/jpeg', 0.86));
+    tScene.remove(mesh);
+    disposeInstances(mesh);
+  });
+})();
+resizeRenderer();
+
+const paletteEl = $('palette');
+function renderPalette() {
+  paletteEl.innerHTML = CATALOG.filter(item => item.cat === currentCat).map(item => `
+    <button type="button" class="sq${item === currentItem ? ' selected' : ''}" data-item="${item.id}" aria-label="${item.name}">
+      <span class="badge" aria-hidden="true">${item.sym}</span><img src="${thumbs.get(item.id)}" alt=""><span class="lb">${item.name}</span>
+    </button>`).join('');
+  const chosen = paletteEl.querySelector('.selected');
+  paletteEl.scrollLeft = chosen ? Math.max(0, chosen.offsetLeft - paletteEl.offsetLeft - 8) : 0;
+}
+function setCategory(cat, pickFirst = true) {
+  currentCat = cat;
+  if (pickFirst) currentItem = CATALOG.find(item => item.cat === cat);
+  const info = CATS.find(c => c.id === cat);
+  $('btn-cat').innerHTML = `<span class="pic">${info.ic}</span><span class="lb">${info.name}</span>`;
+  renderPalette();
+}
+function selectItem(item) {
+  setTool(null);
+  currentItem = item;
+  if (item.cat !== currentCat) setCategory(item.cat, false); else renderPalette();
+  playSnapSound(3);
+  showToast(`${item.sym} ${item.name}! 바닥을 톡 눌러요!`, true);
+}
+
+$('swatches').innerHTML = TOY_PALETTE.map((p, index) => `
+  <button type="button" class="sq swatch${index === 0 ? ' selected' : ''}" data-color="${index}" aria-label="${p.name}">
+    <span class="pic" style="background:${p.css};${p.hex === 0xFFFFFF ? 'color:#1e293b;text-shadow:none;border-color:#cbd5e1' : ''}">${p.sym}</span><span class="lb">${p.name}</span>
+  </button>`).join('');
+function selectPaintColor(index) {
+  activePaintColor = TOY_PALETTE[index];
+  document.querySelectorAll('.swatch').forEach((el, i) => el.classList.toggle('selected', i === index));
+  playSnapSound(index);
+  showToast(`🎨 ${activePaintColor.name}색 ${activePaintColor.sym}! 블록을 톡 눌러 칠해요!`, true);
+}
+
+/* ============================================================================
+ * 9. 4×4 바닥판
+ * ============================================================================ */
+const baseplateGroup = new THREE.Group();
+scene.add(baseplateGroup);
+const createdTiles = new Set();
+const interactableObjects = [];
+const TILE_SIZE = 32;
+const sharedPlateGeo = new THREE.BoxGeometry(TILE_SIZE - 0.12, 0.8, TILE_SIZE - 0.12);
+const plateStudGeo = new THREE.CylinderGeometry(0.29, 0.32, 0.21, 8); // 바닥 돌기는 수가 많아서 가볍게
+
+function addGridPlateTile(gx, gz, colorHex) {
+  const key = `${gx},${gz}`;
+  if (createdTiles.has(key)) return;
+  createdTiles.add(key);
+  const cx = gx * TILE_SIZE, cz = gz * TILE_SIZE;
+  const plateMat = getBrickMat(colorHex);
+  const plateMesh = new THREE.Mesh(sharedPlateGeo, plateMat);
+  plateMesh.position.set(cx, -0.4, cz);
+  plateMesh.receiveShadow = true;
+  plateMesh.userData = { isBaseplate: true };
+  baseplateGroup.add(plateMesh);
+  interactableObjects.push(plateMesh);
+
+  const studs = new THREE.InstancedMesh(plateStudGeo, plateMat, TILE_SIZE * TILE_SIZE);
+  const dummy = new THREE.Object3D();
+  const start = -TILE_SIZE / 2 + 0.5;
+  let count = 0;
+  for (let x = 0; x < TILE_SIZE; x++) {
+    for (let z = 0; z < TILE_SIZE; z++) {
+      dummy.position.set(cx + start + x, 0.10, cz + start + z);
+      dummy.updateMatrix();
+      studs.setMatrixAt(count++, dummy.matrix);
+    }
+  }
+  baseplateGroup.add(studs);
+}
+addGridPlateTile(0, 0, 0x3CE055);   // 마을
+addGridPlateTile(1, 0, 0xFFCC00);   // 놀이동산
+addGridPlateTile(0, -1, 0x28CD41);  // 산과 호수
+addGridPlateTile(-1, 0, 0x64748B);  // 로봇 기지
+
+let isMegaExpanded = false;
+function expandToMegaGrid(silent = false) {
+  if (isMegaExpanded) return;
+  const colors = [0x3CE055, 0x28CD41, 0xFFCC00, 0x00B8FF, 0x64748B];
+  for (let gx = -1; gx <= 2; gx++) {
+    for (let gz = -1; gz <= 2; gz++) addGridPlateTile(gx, gz, colors[Math.abs(gx + gz) % colors.length]);
+  }
+  isMegaExpanded = true;
+  if (!silent) {
+    playCelebrationFanfare('chime');
+    showToast('🌍 열여섯 칸 큰 블록 월드가 모두 열렸어요!', true);
+  }
+}
+
+/* ============================================================================
+ * 10. 톡! 누를 때마다 한 단계씩 조립하기 (5 / 10 / 20단계)
+ * ============================================================================ */
+const MAX_PLACED = 260;  // 놓을 수 있는 조각 수 (태블릿이 느려지지 않게)
+const MAX_TRAINS = 5;
+const placedBlocks = [];
+const stageAnimations = [];   // 위에서 통통 내려와 끼워지는 조각들
+const trains = [];
+const trackMap = new Map();
+const undoStack = [];
+// 완성된 놀이기구에서 움직이는 부분
+const MOVING_PARTS = { rotatingWheel: [], spinningCarousel: [], swingingShip: [], dropRing: [] };
+
+const focusRingGeo = new THREE.RingGeometry(1.8, 2.5, 32);
+focusRingGeo.rotateX(-Math.PI / 2);
+const focusRingMesh = new THREE.Mesh(focusRingGeo,
+  new THREE.MeshBasicMaterial({ color: 0xFFCC00, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+focusRingMesh.visible = false;
+scene.add(focusRingMesh);
+
+let activeStepSession = null;
+let talkOpen = false;
+let talkTimer = 0;
+
+function registerMovingParts(meshGroup) {
+  if (meshGroup.userData.movingRegistered) return;
+  meshGroup.userData.movingRegistered = true;
+  for (const key in MOVING_PARTS) {
+    if (meshGroup.userData[key]) MOVING_PARTS[key].push(meshGroup.userData[key]);
+  }
+}
+function forgetMovingParts(meshGroup) {
+  for (const key in MOVING_PARTS) {
+    const index = MOVING_PARTS[key].indexOf(meshGroup.userData[key]);
+    if (index > -1) MOVING_PARTS[key].splice(index, 1);
+  }
+}
+
+function triggerStageDropAnimation(groupObj, delayIndex, owner) {
+  if (groupObj.userData.restY === undefined) groupObj.userData.restY = groupObj.position.y;
+  groupObj.visible = true;
+  groupObj.position.y = groupObj.userData.restY + 6.5;
+  groupObj.scale.setScalar(0.01);
+  stageAnimations.push({ group: groupObj, t: -delayIndex * 0.12, owner });
+}
+
+// 아래 칸에는 한 번에 하나만 보인다: 조립 단계 > 이야기 카드 > 색칠 > 진열대
+function refreshBottomSlot() {
+  const show = activeStepSession ? 'stephud' : (talkOpen ? 'talk' : (isPaintMode ? 'paintbar' : 'tray'));
+  ['stephud', 'talk', 'paintbar', 'tray'].forEach(id => { $(id).hidden = id !== show; });
+}
+function setTalkOpen(open) {
+  talkOpen = open;
+  clearTimeout(talkTimer);
+  if (open) talkTimer = setTimeout(() => setTalkOpen(false), 20000);
+  refreshBottomSlot();
+}
+
+function updateStepBuildHud() {
+  refreshBottomSlot();
+  if (!activeStepSession) { focusRingMesh.visible = false; return; }
+  const { currentTap, totalTaps, item } = activeStepSession;
+  let dots = '';
+  for (let i = 1; i <= totalTaps; i++) dots += `<i${i <= currentTap ? ' class="done"' : ''}></i>`;
+  $('dots').innerHTML = dots;
+  const turn = gameMode === 'coop' ? (coopTurn === 1 ? '🟢 시현이 차례! ' : '🟡 엄마 차례! ') : '';
+  $('step-label').textContent = `${turn}${item.name} ${currentTap}/${totalTaps}`;
+  $('step-count').textContent = `${currentTap}/${totalTaps}`;
+}
+
+function completeStepSession(s) {
+  registerMovingParts(s.meshGroup);
+  playCelebrationFanfare(s.item.sound);
+  focusRingMesh.visible = false;
+  missionStats.built++;
+}
+
+function advanceStepBuild() {
+  const s = activeStepSession;
+  if (!s || s.currentTap >= s.totalTaps) return false;
+
+  s.currentTap++;
+  const stagesPerTap = Math.round(20 / s.totalTaps); // 5단계=4묶음씩, 10단계=2묶음씩, 20단계=1묶음씩
+  const startIdx = (s.currentTap - 1) * stagesPerTap;
+  const endIdx = Math.min(20, s.currentTap * stagesPerTap);
+  const linked = s.meshGroup.userData.linkedSubStages || [];
+
+  const focusCenter = new THREE.Vector3();
+  let count = 0;
+  for (let idx = startIdx; idx < endIdx; idx++) {
+    const stageGroup = s.stages[idx];
+    if (stageGroup) {
+      triggerStageDropAnimation(stageGroup, idx - startIdx, s.meshGroup);
+      focusCenter.add(s.centers[idx]);
+      count++;
+    }
+    // 바이킹 배·대관람차 바퀴처럼 움직이는 부분도 같은 단계에 함께 내려온다.
+    linked.forEach(sub => { if (sub.stepIndex === idx) triggerStageDropAnimation(sub.group, idx - startIdx, s.meshGroup); });
+  }
+  if (count > 0) focusCenter.divideScalar(count);
+
+  const profile = STEP_CAMERA_PROFILES[Math.min(19, endIdx - 1)];
+  const worldAngle = profile.az + s.meshGroup.rotation.y;
+  const bx = s.meshGroup.position.x, bz = s.meshGroup.position.z;
+
+  focusRingMesh.position.set(bx + focusCenter.x * 0.5, Math.max(0.25, focusCenter.y), bz + focusCenter.z * 0.5);
+  focusRingMesh.visible = true;
+
+  const camX = bx + Math.sin(worldAngle) * profile.dist * Math.cos(profile.el);
+  const camY = Math.max(8, profile.lookY + Math.sin(profile.el) * profile.dist);
+  const camZ = bz + Math.cos(worldAngle) * profile.dist * Math.cos(profile.el);
+  flyCameraTo(bx + focusCenter.x * 0.35, profile.lookY, bz + focusCenter.z * 0.35, camX, camY, camZ, 0.16);
+  playSnapSound(s.currentTap);
+
+  if (gameMode === 'coop') coopTurn = coopTurn === 1 ? 2 : 1;
+
+  if (s.currentTap >= s.totalTaps) {
+    completeStepSession(s);
+    showToast(`🎉 우와! ${s.item.name} 완성!`, true);
+    setTimeout(() => {
+      if (activeStepSession !== s) return;
+      activeStepSession = null;
+      setTalkOpen(true);
+      updateStepBuildHud();
+      checkMissionProgress();
+    }, 900);
+  } else {
+    speakKorean(`${s.currentTap}! ${profile.voice}`);
+  }
+  updateStepBuildHud();
+  return true;
+}
+
+function finishActiveStepBuildInstantly() {
+  const s = activeStepSession;
+  if (!s) return;
+  s.stages.forEach((stageGroup, i) => {
+    if (!stageGroup.visible) triggerStageDropAnimation(stageGroup, (i % 4) * 0.5, s.meshGroup);
+  });
+  (s.meshGroup.userData.linkedSubStages || []).forEach(sub => {
+    if (!sub.group.visible) triggerStageDropAnimation(sub.group, 0.5, s.meshGroup);
+  });
+  completeStepSession(s);
+  const bx = s.meshGroup.position.x, bz = s.meshGroup.position.z;
+  flyCameraTo(bx, 3.5, bz, bx, 32, bz + 42, 0.14);
+  showToast(`✨ ${s.item.name} 한 번에 완성!`, true);
+  activeStepSession = null;
+  updateStepBuildHud();
+  checkMissionProgress();
+}
+
+/* ============================================================================
+ * 11. 놓기 · 떼기 · 자리 겹침 확인
+ * ============================================================================ */
+let booting = true;
+let lastFullToastAt = 0;
+const hitMaterial = new THREE.MeshBasicMaterial({ visible: false });
+const hitGeoCache = new Map();
+function getHitGeo(w, h, d) {
+  const key = `${w}_${h}_${d}`;
+  if (!hitGeoCache.has(key)) hitGeoCache.set(key, new THREE.BoxGeometry(w, h, d));
+  return hitGeoCache.get(key);
+}
+
+function isSpaceOccupied(x, y, z, w, d, h) {
+  const minX = x - w / 2 + 0.2, maxX = x + w / 2 - 0.2;
+  const minY = y + 0.05,       maxY = y + h - 0.05;
+  const minZ = z - d / 2 + 0.2, maxZ = z + d / 2 - 0.2;
+  for (const group of placedBlocks) {
+    const b = group.userData.bounds;
+    if (minX < b.maxX && maxX > b.minX && minY < b.maxY && maxY > b.minY && minZ < b.maxZ && maxZ > b.minZ) return true;
+  }
+  return false;
+}
+function setBounds(group, item, turned) {
+  const w = turned ? item.d : item.w, d = turned ? item.w : item.d;
+  const { x, y, z } = group.position;
+  group.userData.bounds = {
+    minX: x - w / 2, maxX: x + w / 2, minY: y, maxY: y + item.h, minZ: z - d / 2, maxZ: z + d / 2,
+    type: item.type || 'landmark', gx: x, gz: z
+  };
+}
+
+function updateTracksAround(gx, gz) {
+  [[0, 0], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(([dx, dz]) => {
+    const x = gx + dx, z = gz + dz;
+    const track = trackMap.get(`${x},${z}`);
+    if (!track) return;
+    buildTrackVisuals(track.userData.visualGroup,
+      trackMap.has(`${x},${z - 2}`), trackMap.has(`${x},${z + 2}`), trackMap.has(`${x - 2},${z}`), trackMap.has(`${x + 2},${z}`));
+  });
+}
+
+function spawnTrain(rawX, rawZ) {
+  if (trains.length >= MAX_TRAINS) {
+    showToast('🚂 기차가 벌써 많아요! 🔨로 하나 떼어 볼까?', true);
+    return false;
+  }
+  const gx = Math.round(rawX / 2) * 2;
+  const gz = Math.round(rawZ / 2) * 2;
+  if (!trackMap.has(`${gx},${gz}`)) placeItemAt(TRACK_ITEM, gx, 0, gz, false);
+  const trainGroup = createTrainMesh();
+  trainGroup.position.set(gx, 0.15, gz);
+  scene.add(trainGroup);
+
+  const hitBox = new THREE.Mesh(getHitGeo(2.4, 2.4, 2.8), hitMaterial);
+  hitBox.position.y = 1.1;
+  hitBox.userData = { isTrain: true, parentGroup: trainGroup };
+  trainGroup.add(hitBox);
+  interactableObjects.push(hitBox);
+
+  trains.push({ mesh: trainGroup, hitBox, currGx: gx, currGz: gz, targetGx: gx, targetGz: gz, dirX: 1, dirZ: 0, progress: 0, speed: 0.045 });
+  if (!booting) {
+    playCelebrationFanfare('chime');
+    showToast('🚂 칙칙폭폭! 기차가 기찻길 위를 달려요!', true);
+  }
+  return true;
+}
+function removeTrain(trainGroup) {
+  const index = trains.findIndex(t => t.mesh === trainGroup);
+  if (index < 0) return;
+  const [train] = trains.splice(index, 1);
+  interactableObjects.splice(interactableObjects.indexOf(train.hitBox), 1);
+  scene.remove(trainGroup);
+  disposeInstances(trainGroup);
+}
+
+function removePlaced(group) {
+  const index = placedBlocks.indexOf(group);
+  if (index < 0) return;
+  placedBlocks.splice(index, 1);
+  if (activeStepSession && activeStepSession.meshGroup === group) {
+    activeStepSession = null;
+    updateStepBuildHud();
+  }
+  const hitIndex = interactableObjects.indexOf(group.userData.hitBox);
+  if (hitIndex > -1) interactableObjects.splice(hitIndex, 1);
+  const undoIndex = undoStack.indexOf(group);
+  if (undoIndex > -1) undoStack.splice(undoIndex, 1);
+  const b = group.userData.bounds;
+  if (b.type === 'track') {
+    trackMap.delete(`${b.gx},${b.gz}`);
+    updateTracksAround(b.gx, b.gz);
+  }
+  forgetMovingParts(group);
+  for (let i = stageAnimations.length - 1; i >= 0; i--) {
+    if (stageAnimations[i].owner === group) stageAnimations.splice(i, 1);
+  }
+  scene.remove(group);
+  disposeInstances(group);
+}
+
+function placeItemAt(item, rawX, rawY, rawZ, interactive = true) {
+  if (item.type === 'train') return spawnTrain(rawX, rawZ);
+
+  const snapX = Math.round(rawX / 2) * 2;
+  const snapZ = Math.round(rawZ / 2) * 2;
+  const turned = item.builder ? placementRotation % 2 === 1 : false;
+  const placedW = turned ? item.d : item.w;
+  const placedD = turned ? item.w : item.d;
+  const snapY = (item.type === 'track' || item.type === 'road' || item.builder) ? 0 : rawY;
+
+  if (isSpaceOccupied(snapX, snapY, snapZ, placedW, placedD, item.h)) return false;
+  if (placedBlocks.length >= MAX_PLACED) {
+    if (interactive && performance.now() - lastFullToastAt > 2500) {
+      lastFullToastAt = performance.now();
+      showToast('🧱 블록이 가득해요! 🔨로 떼거나 🧹로 치워 볼까?', true);
+    }
+    return false;
+  }
+  // 조립하다 만 것이 있으면 먼저 마무리한다.
+  if (activeStepSession && interactive && item.builder) finishActiveStepBuildInstantly();
+
+  const meshGroup = createItemMesh(item, false);
+  meshGroup.position.set(snapX, snapY, snapZ);
+  meshGroup.rotation.y = item.builder ? placementRotation * Math.PI / 2 : 0;
+  meshGroup.userData.itemId = item.id;
+  setBounds(meshGroup, item, turned);
+
+  const hitH = Math.max(item.h, 0.8);
+  const hitBox = new THREE.Mesh(getHitGeo(item.w, hitH, item.d), hitMaterial);
+  hitBox.position.y = hitH / 2;
+  hitBox.userData = { isBlock: true, parentGroup: meshGroup, itemData: item };
+  meshGroup.add(hitBox);
+  meshGroup.userData.hitBox = hitBox;
+  interactableObjects.push(hitBox);
+
+  scene.add(meshGroup);
+  placedBlocks.push(meshGroup);
+  if (!booting) undoStack.push(meshGroup);
+
+  if (item.autoTracks) {
+    for (let tx = -6; tx <= 6; tx += 2) placeItemAt(TRACK_ITEM, snapX + tx, 0, snapZ + 6, false);
+  }
+  if (item.type === 'track') {
+    trackMap.set(`${snapX},${snapZ}`, meshGroup);
+    updateTracksAround(snapX, snapZ);
+    if (!booting) missionStats.tracks++;
+  }
+
+  if (item.builder) {
+    if (interactive && !booting) {
+      // 모든 단계를 숨겨 두고 첫 단계(바닥)만 바로 조립한다.
+      meshGroup.userData.stageGroups.forEach(stageGroup => { stageGroup.visible = false; });
+      (meshGroup.userData.linkedSubStages || []).forEach(sub => { sub.group.visible = false; });
+      setTalkOpen(false);
+      coopTurn = 1;
+      activeStepSession = {
+        meshGroup, item,
+        stages: meshGroup.userData.stageGroups,
+        centers: meshGroup.userData.stageCenters,
+        currentTap: 0,
+        totalTaps: settings.steps
+      };
+      advanceStepBuild();
+    } else {
+      registerMovingParts(meshGroup);
+    }
+  } else if (interactive && !booting) {
+    triggerStageDropAnimation(meshGroup, 0, meshGroup);
+    playSnapSound(placedBlocks.length);
+    checkMissionProgress();
+  }
+  return true;
+}
+
+/* ============================================================================
+ * 12. 미션 놀이 (다섯 가지) 와 격려 힌트
+ * ============================================================================ */
+const missionStats = { built: 0, tracks: 0 }; // 지금 미션을 시작한 뒤로 한 일
+const countPlaced = (...ids) => placedBlocks.filter(g => ids.includes(g.userData.itemId)).length;
+const MISSIONS = [
+  {
+    icon: '🟥🟥🟥', title: '빨강 블록 ♥ 세 개로 탑을 쌓아볼까?',
+    voice: '빨간색 블록 세 개로 높은 탑을 쌓아볼까?',
+    hint1: '아래에서 하트 모양이 있는 빨강 블록을 골라봐!',
+    hint2: '빨강 블록 위에 똑같은 빨강 블록을 올려놓아 봐!',
+    itemId: 'red_2x2',
+    check: () => countPlaced('red_2x2') >= 3
+  },
+  {
+    icon: '🟦🟨🟦', title: '파랑 블록 ● 과 노랑 블록 ★ 을 번갈아 놓아볼까?',
+    voice: '파랑 블록과 노랑 블록을 번갈아 쌓아볼까?',
+    hint1: '동그라미 파랑 블록이랑 별 노랑 블록을 찾아볼까?',
+    hint2: '파랑 하나, 노랑 하나 순서대로 놓아보자!',
+    itemId: 'blue_2x2',
+    check: () => countPlaced('blue_2x2') >= 1 && countPlaced('yellow_2x2') >= 1 && countPlaced('blue_2x2', 'yellow_2x2') >= 3
+  },
+  {
+    icon: '🍔🏥🎡', title: '햄버거집, 병원, 대관람차 중 하나를 완성해볼까?',
+    voice: '햄버거집, 병원, 대관람차 중에서 시현이가 좋아하는 걸 하나 골라 완성해볼까?',
+    hint1: '아래에서 만들고 싶은 그림을 고르고 바닥을 눌러봐!',
+    hint2: '노란색 톡! 조립 버튼을 눌러서 끝까지 완성해보자!',
+    itemId: 'burger',
+    check: () => !activeStepSession && missionStats.built >= 1
+  },
+  {
+    icon: '🌲🟩🌲', title: '초록 나무와 초록 블록 ▲ 을 모아볼까?',
+    voice: '같은 초록색 친구들인 나무와 초록 블록을 찾아 놓아볼까?',
+    hint1: '산과 호수나 기차 블록에서 초록색을 찾아볼까?',
+    hint2: '세모 모양이 그려진 초록 블록을 바닥에 놓아봐!',
+    itemId: 'tree',
+    check: () => countPlaced('tree', 'green_2x2') >= 2
+  },
+  {
+    icon: '🐻🤝👦', title: '곰돌이랑 번갈아 기찻길을 이어볼까?',
+    voice: '시현이가 한 번, 곰돌이 친구가 한 번! 번갈아 눌러서 기찻길을 이어볼까?',
+    hint1: '기찻길을 고르고 바닥을 한 번 톡 눌러봐!',
+    hint2: '거의 다 됐어! 한 번만 더 톡 눌러볼까?',
+    itemId: 'track',
+    check: () => missionStats.tracks >= 4
+  }
+];
+const COOP_VOICE = '둘이 함께! 시현이가 한 번 누르고, 엄마가 한 번 눌러서 함께 완성해봐요!';
+
+let currentMissionIdx = 0;
+let missionSolved = false;
+const missionTimers = [];
+function clearMissionTimers() {
+  missionTimers.forEach(clearTimeout);
+  missionTimers.length = 0;
+}
+
+function startMission(idx) {
+  currentMissionIdx = idx % MISSIONS.length;
+  const m = MISSIONS[currentMissionIdx];
+  missionStats.built = 0;
+  missionStats.tracks = 0;
+  missionSolved = false;
+  $('mission').hidden = false;
+  $('btn-mission-next').hidden = false;
+  $('mission-pic').textContent = m.icon;
+  $('mission-text').textContent = m.title;
+  speakKorean(m.voice);
+
+  // 미션에 필요한 것을 진열대에 미리 골라 둔다.
+  setTool(null);
+  currentItem = itemById(m.itemId);
+  setCategory(currentItem.cat, false);
+
+  // 스스로 해 볼 시간을 넉넉히 준 뒤에 힌트를 준다.
+  clearMissionTimers();
+  [[m.hint1, 11000], [m.hint2, 26000]].forEach(([hint, delay]) => {
+    missionTimers.push(setTimeout(() => {
+      if (gameMode === 'mission' && !missionSolved) showToast(`💡 ${hint}`, true);
+    }, delay));
+  });
+}
+
+function checkMissionProgress() {
+  if (gameMode !== 'mission' || missionSolved) return;
+  if (!MISSIONS[currentMissionIdx].check()) return;
+  missionSolved = true;
+  clearMissionTimers();
+  playCelebrationFanfare('chime');
+  showToast('🌟 미션 성공! 시현이 최고야!', true);
+  missionTimers.push(setTimeout(() => { if (gameMode === 'mission') startMission(currentMissionIdx + 1); }, 3200));
+}
+
+/* ============================================================================
+ * 13. 처음 보이는 월드
+ * ============================================================================ */
+(function buildStarterWorld() {
+  const put = (id, x, z) => placeItemAt(itemById(id), x, 0, z, false);
+  put('station', -8, -9); put('burger', 8, -9); put('hospital', -8, 9); put('school', 8, 9);
+  for (let x = -14; x <= 14; x += 2) { put('track', x, -3); put('track', x, 1); }
+  put('track', -14, -1); put('track', 14, -1);
+  spawnTrain(0, 1);
+  put('coaster', 32, -9); put('viking', 25, 6); put('ferris', 39, 6);    // 놀이동산
+  put('mountain', -7, -34); put('lake', 8, -32);                          // 산과 호수
+  put('robot', -32, -6); put('ufo', -26, 7); put('rocket', -38, 7);       // 로봇 기지
+})();
+booting = false;
+
+/* ============================================================================
+ * 14. 손가락 입력: 톡 눌러 짓기 · 끌어서 잇기 · 돌려 보기
+ * ============================================================================ */
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+const orbitOffset = new THREE.Vector3();
+const orbitSpherical = new THREE.Spherical();
+const touches = new Map();    // 돌려 보기에서 화면에 닿아 있는 손가락
+let isPointerDown = false;
+let lastDragGridKey = '';
+let downX = 0, downY = 0;
+let gestureMoved = false;
+let pinchDist = 0, pinchMidX = 0, pinchMidY = 0;
+
+function orbitBy(dx, dy) {
+  orbitSpherical.setFromVector3(orbitOffset.copy(camera.position).sub(camTarget));
+  orbitSpherical.theta -= dx * 0.006;
+  orbitSpherical.phi = THREE.MathUtils.clamp(orbitSpherical.phi - dy * 0.006, 0.12, CAM_MAX_POLAR);
+  camera.position.copy(camTarget).add(orbitOffset.setFromSpherical(orbitSpherical));
+}
+function dollyBy(factor) {
+  orbitOffset.copy(camera.position).sub(camTarget);
+  orbitOffset.setLength(THREE.MathUtils.clamp(orbitOffset.length() * factor, CAM_MIN_DIST, CAM_MAX_DIST));
+  camera.position.copy(camTarget).add(orbitOffset);
+}
+function panBy(dx, dy) {
+  orbitOffset.copy(camera.position).sub(camTarget);
+  const scale = orbitOffset.length() * 0.0016;
+  const yaw = Math.atan2(orbitOffset.x, orbitOffset.z);
+  const moveX = (-dx * Math.cos(yaw) - dy * Math.sin(yaw)) * scale;
+  const moveZ = (dx * Math.sin(yaw) - dy * Math.cos(yaw)) * scale;
+  const nextX = THREE.MathUtils.clamp(camTarget.x + moveX, -64, 96);
+  const nextZ = THREE.MathUtils.clamp(camTarget.z + moveZ, -64, 96);
+  camera.position.x += nextX - camTarget.x;
+  camera.position.z += nextZ - camTarget.z;
+  camTarget.x = nextX; camTarget.z = nextZ;
+}
+
+function handleBuildOrEraseAt(clientX, clientY, isDragging) {
+  const rect = canvas.getBoundingClientRect();
+  pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNdc, camera);
+  const hit = raycaster.intersectObjects(interactableObjects, false)[0];
+  if (!hit) return;
+  const data = hit.object.userData;
+
+  // 1) 떼기
+  if (isDeleteMode) {
+    if (data.isBlock) removePlaced(data.parentGroup);
+    else if (data.isTrain) removeTrain(data.parentGroup);
+    else return;
+    playSnapSound(1);
+    return;
+  }
+
+  // 2) 색칠하기
+  if (isPaintMode) {
+    if (!data.isBlock || isDragging) return;
+    const paintMat = getBrickMat(activePaintColor.hex);
+    data.parentGroup.traverse(child => {
+      if ((child.isInstancedMesh || child.isMesh) && child.material !== hitMaterial) child.material = paintMat;
+    });
+    playSnapSound(6);
+    showToast(`🎨 ${activePaintColor.name}색 ${activePaintColor.sym} 으로 예쁘게 칠했어요!`);
+    return;
+  }
+
+  // 3) 놓기
+  const gx = Math.round(hit.point.x / 2) * 2;
+  const gz = Math.round(hit.point.z / 2) * 2;
+  const gridKey = `${gx},${gz}`;
+  if (isDragging && gridKey === lastDragGridKey) return;
+  lastDragGridKey = gridKey;
+
+  if (data.isBaseplate) {
+    const placed = placeItemAt(currentItem, gx, 0, gz, true);
+    if (!placed && !isDragging && currentItem.builder && placedBlocks.length < MAX_PLACED) {
+      showToast('🙅 여기는 자리가 없어요! 빈 바닥을 눌러봐요!', true);
+    }
+  } else if (data.isBlock && !isDragging) {
+    // 블록 위에는 작은 블록·나무를 쌓을 수 있다.
+    if (!currentItem.builder && currentItem.type !== 'track' && currentItem.type !== 'road') {
+      const below = data.parentGroup;
+      placeItemAt(currentItem, below.position.x, below.userData.bounds.maxY, below.position.z, true);
+    }
+  }
+}
+
+function inPalmBand(clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return clientY > rect.bottom - Math.min(36, Math.max(8, rect.height * 0.04));
+}
+function stepBuildWaiting() {
+  return activeStepSession && !isDeleteMode && !isPaintMode;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  initAudio();
+  if (inPalmBand(e.clientY)) return;
+
+  if (!isDragBuildMode) {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { canvas.setPointerCapture(e.pointerId); } catch (error) {}
+    if (touches.size === 1) { downX = e.clientX; downY = e.clientY; gestureMoved = false; }
+    else { gestureMoved = true; pinchDist = 0; }
+    return;
+  }
+  if (e.pointerType === 'touch' && !e.isPrimary) return; // 손가락 여러 개가 닿아도 첫 손가락만
+  if (stepBuildWaiting()) { advanceStepBuild(); return; } // 조립 중에는 화면 어디든 톡! 하면 다음 단계
+  isPointerDown = true;
+  lastDragGridKey = '';
+  handleBuildOrEraseAt(e.clientX, e.clientY, false);
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!isDragBuildMode) {
+    const touch = touches.get(e.pointerId);
+    if (!touch) return;
+    if (touches.size === 1) {
+      if (!gestureMoved && Math.hypot(e.clientX - downX, e.clientY - downY) < 12) return;
+      gestureMoved = true;
+      camFlyTarget = null;
+      orbitBy(e.clientX - touch.x, e.clientY - touch.y);
+      touch.x = e.clientX; touch.y = e.clientY;
+    } else if (touches.size === 2) {
+      touch.x = e.clientX; touch.y = e.clientY;
+      const [a, b] = [...touches.values()];
+      const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+      if (pinchDist) {
+        camFlyTarget = null;
+        dollyBy(pinchDist / dist);
+        panBy(midX - pinchMidX, midY - pinchMidY);
+      }
+      pinchDist = dist; pinchMidX = midX; pinchMidY = midY;
+    }
+    return;
+  }
+  if (!isPointerDown || activeStepSession) return;
+  // 떼기, 그리고 기찻길·도로·작은 블록은 끌어서 이어 놓을 수 있다.
+  if (isDeleteMode || (!currentItem.builder && !isPaintMode)) handleBuildOrEraseAt(e.clientX, e.clientY, true);
+});
+
+function onPointerEnd(e) {
+  isPointerDown = false;
+  if (!touches.delete(e.pointerId)) return;
+  pinchDist = 0;
+  if (e.type !== 'pointerup' || touches.size > 0 || gestureMoved) return;
+  // 돌려 보기 중에 움직이지 않고 톡 누르면 짓기와 똑같이 동작한다.
+  if (stepBuildWaiting()) advanceStepBuild();
+  else handleBuildOrEraseAt(e.clientX, e.clientY, false);
+}
+window.addEventListener('pointerup', onPointerEnd);
+window.addEventListener('pointercancel', onPointerEnd);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ============================================================================
+ * 15. 버튼과 고르기 창
+ * ============================================================================ */
+// 도구: null(짓기) | 'paint' | 'erase'
+function setTool(tool) {
+  isPaintMode = tool === 'paint';
+  isDeleteMode = tool === 'erase';
+  $('btn-paint').classList.toggle('on', isPaintMode);
+  $('btn-eraser').classList.toggle('on', isDeleteMode);
+  refreshBottomSlot();
+}
+
+function setStepGranularity(steps) {
+  settings.steps = steps;
+  saveSettings();
+  showToast(`⚡ ${steps}번 톡톡 눌러 조립해요!`, true);
+}
+
+function setPlayMode(mode) {
+  gameMode = mode;
+  clearMissionTimers();
+  $('btn-mode').querySelector('.ic').textContent = { free: '🧱', mission: '🎯', coop: '🤝' }[mode];
+  $('btn-mode').classList.toggle('on', mode !== 'free');
+  if (mode === 'mission') {
+    startMission(currentMissionIdx);
+  } else if (mode === 'coop') {
+    coopTurn = 1;
+    $('mission').hidden = false;
+    $('btn-mission-next').hidden = true;
+    $('mission-pic').textContent = '🟢🤝🟡';
+    $('mission-text').textContent = '시현이 한 번, 엄마 한 번! 번갈아 톡톡!';
+    speakKorean(COOP_VOICE);
+  } else {
+    $('mission').hidden = true;
+    showToast('🧱 만들고 싶은 것을 골라보세요!', true);
+  }
+  updateStepBuildHud();
+}
+
+const ZONES = {
+  city:   { tile: '0,0',  ic: '🏘️', label: '마을',     bg: '#BBF7D0', look: [0, 2, 0],    cam: [0, 42, 52],   msg: '🏘️ 기차가 달리는 마을이에요!' },
+  park:   { tile: '1,0',  ic: '🎡', label: '놀이동산', bg: '#FEF08A', look: [32, 3, 0],   cam: [32, 42, 52],  msg: '🎢 롤러코스터, 바이킹, 대관람차가 있는 놀이동산이에요!' },
+  nature: { tile: '0,-1', ic: '⛰️', label: '산과 호수', bg: '#A7F3D0', look: [0, 2, -32],  cam: [0, 40, 18],   msg: '⛰️ 시원한 폭포 산과 호수예요!' },
+  robot:  { tile: '-1,0', ic: '🤖', label: '로봇 기지', bg: '#CBD5E1', look: [-32, 3, 0],  cam: [-32, 42, 52], msg: '🤖 큰 로봇과 로켓이 있는 기지예요!' }
+};
+function goZone(id) {
+  const zone = ZONES[id];
+  flyCameraTo(...zone.look, ...zone.cam);
+  setCategory(id);
+  playSnapSound(5);
+  showToast(zone.msg, true);
+}
+function showWholeWorld() {
+  expandToMegaGrid(true);
+  flyCameraTo(0, 0, -8, 0, 92, 112);
+  showToast('🌍 시현이의 블록 월드가 한눈에 보여요!', true);
+}
+
+function zoomCamera(factor) {
+  const look = camFlyTarget ? camFlyTarget.look : camTarget;
+  const delta = (camFlyTarget ? camFlyTarget.pos : camera.position).clone().sub(look);
+  delta.setLength(THREE.MathUtils.clamp(delta.length() * factor, CAM_MIN_DIST, CAM_MAX_DIST));
+  camFlyTarget = { pos: look.clone().add(delta), look: look.clone(), speed: 0.14 };
+  playSnapSound(factor < 1 ? 6 : 2);
+}
+
+function toggleDayNight() {
+  isNight = !isNight;
+  scene.background.setHex(isNight ? 0x0F172A : 0xD8F3FF);
+  hemiLight.intensity = isNight ? 0.28 : 0.78;
+  dirLight.intensity = isNight ? 0.30 : 0.92;
+  emissiveMaterials.forEach(mat => { mat.emissiveIntensity = isNight ? 1.25 : 0.32; });
+  showToast(isNight ? '🌙 밤이 되어 불이 반짝 켜졌어요!' : '☀️ 맑고 환한 아침이에요!', true);
+}
+
+function clearWorld() {
+  activeStepSession = null;
+  setTalkOpen(false);
+  while (placedBlocks.length > 0) removePlaced(placedBlocks[placedBlocks.length - 1]);
+  while (trains.length > 0) removeTrain(trains[0].mesh);
+  updateStepBuildHud();
+  showToast('✨ 깨끗하게 치웠어요! 이제 마음대로 만들어봐요!', true);
+}
+
+// ── 고르기 창: 큰 네모 그림 버튼들 ──
+const overlayEl = $('overlay');
+const sheetEl = $('sheet');
+const CLOSE_BUTTON = { ic: '✖️', label: '닫기', run() {} };
+let sheetTiles = [], sheetSide = [];
+function openSheet({ tiles, side = [], cls = '', banner = '' }) {
+  sheetTiles = tiles;
+  sheetSide = [...side, CLOSE_BUTTON];
+  sheetEl.className = cls;
+  sheetEl.innerHTML =
+    (banner ? `<div class="sheet-pic" aria-hidden="true">${banner}</div>` : '') +
+    `<div class="grid">${tiles.map((t, i) => `<button type="button" class="sq${t.on ? ' selected' : ''}" data-tile="${i}" aria-label="${t.label}"${t.bg ? ` style="background:${t.bg}"` : ''}><span class="pic">${t.ic}</span><span class="lb">${t.label}</span></button>`).join('')}</div>` +
+    `<div class="side">${sheetSide.map((t, i) => `<button type="button" class="tool" data-side="${i}" aria-label="${t.label}"><span class="ic">${t.ic}</span><span class="lb">${t.label}</span></button>`).join('')}</div>`;
+  sheetEl.scrollTop = 0;
+  overlayEl.classList.add('open');
+}
+function closeSheet() {
+  overlayEl.classList.remove('open');
+  sheetEl.innerHTML = '';
+}
+overlayEl.addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) { if (e.target === overlayEl) closeSheet(); return; }
+  initAudio();
+  const choice = button.dataset.tile !== undefined ? sheetTiles[Number(button.dataset.tile)] : sheetSide[Number(button.dataset.side)];
+  if (choice.run() !== 'keep') closeSheet(); // 'keep': 창을 열어 둔 채 내용만 바꾼 경우
+});
+
+function openModeSheet() {
+  openSheet({ tiles: [
+    { ic: '🧱', label: '톡톡 조립', on: gameMode === 'free', run: () => setPlayMode('free') },
+    { ic: '🎯', label: '미션 놀이', on: gameMode === 'mission', run: () => setPlayMode('mission') },
+    { ic: '🤝', label: '둘이 함께', on: gameMode === 'coop', run: () => setPlayMode('coop') }
+  ] });
+}
+function openCatSheet() {
+  openSheet({ tiles: CATS.map(cat => ({
+    ic: cat.ic, label: cat.name, on: cat.id === currentCat,
+    run: () => { setCategory(cat.id); playSnapSound(5); }
+  })) });
+}
+function openMoreSheet() {
+  openSheet({ tiles: [
+    { ic: isNight ? '🌙' : '☀️', label: isNight ? '밤' : '낮', run: toggleDayNight },
+    { ic: '🧹', label: '치우기', run: () => { openClearSheet(); return 'keep'; } },
+    { ic: '⚡', label: `${settings.steps}단계`, run: () => {
+      setStepGranularity(settings.steps === 5 ? 10 : (settings.steps === 10 ? 20 : 5));
+      playSnapSound(4);
+      openMoreSheet();
+      return 'keep';
+    } },
+    { ic: settings.voice ? '🔊' : '🔇', label: '목소리', on: settings.voice, run: () => {
+      settings.voice = !settings.voice;
+      saveSettings();
+      if (!settings.voice) stopSpeech();
+      openMoreSheet();
+      return 'keep';
+    } }
+  ] });
+}
+function openClearSheet() {
+  openSheet({ cls: 'confirm', banner: '🏘️ ➡️ 📦✨', tiles: [
+    { ic: '⭕', label: '네', run: clearWorld },
+    { ic: '❌', label: '아니요', run() {} }
+  ] });
+  speakKorean('모든 블록을 상자에 정리할까요?');
+}
+function openMapSheet() {
+  const themed = {};
+  for (const id in ZONES) themed[ZONES[id].tile] = id;
+  const tiles = [];
+  for (let gz = -1; gz <= 2; gz++) {
+    for (let gx = -1; gx <= 2; gx++) {
+      const key = `${gx},${gz}`;
+      const zoneId = themed[key];
+      if (zoneId) {
+        const zone = ZONES[zoneId];
+        tiles.push({ ic: zone.ic, label: zone.label, bg: zone.bg, run: () => goZone(zoneId) });
+      } else {
+        tiles.push({ ic: '🧱', label: '블록 땅', bg: '#E0F2FE', run: () => {
+          expandToMegaGrid(true);
+          flyCameraTo(gx * TILE_SIZE, 2, gz * TILE_SIZE, gx * TILE_SIZE, 40, gz * TILE_SIZE + 48);
+          playSnapSound(5);
+        } });
+      }
+    }
+  }
+  const side = [{ ic: '🌍', label: '전체', run: showWholeWorld }];
+  if (!isMegaExpanded) side.push({ ic: '➕', label: '넓히기', run: () => expandToMegaGrid(false) });
+  openSheet({ cls: 'map', tiles, side });
+}
+
+const ACTIONS = {
+  mode: openModeSheet,
+  map: openMapSheet,
+  cat: openCatSheet,
+  more: openMoreSheet,
+  cam(button) {
+    isDragBuildMode = !isDragBuildMode;
+    touches.clear();
+    isPointerDown = false;
+    button.querySelector('.ic').textContent = isDragBuildMode ? '👆' : '🎥';
+    button.querySelector('.lb').textContent = isDragBuildMode ? '짓기' : '보기';
+    button.classList.toggle('on', !isDragBuildMode);
+    showToast(isDragBuildMode ? '👆 톡톡 눌러 지어요!' : '🎥 손가락으로 돌려 보아요!', true);
+  },
+  paint() {
+    setTool(isPaintMode ? null : 'paint');
+    if (isPaintMode) showToast('🎨 색을 고르고 블록을 톡 눌러요!', true);
+  },
+  eraser() {
+    setTool(isDeleteMode ? null : 'erase');
+    showToast(isDeleteMode ? '🔨 떼어낼 블록을 톡 눌러요!' : '🧱 다시 톡톡 지어요!', true);
+  },
+  rotate() {
+    placementRotation = (placementRotation + 1) % 4;
+    if (activeStepSession) {
+      const { meshGroup, item } = activeStepSession;
+      meshGroup.rotation.y = placementRotation * Math.PI / 2;
+      setBounds(meshGroup, item, placementRotation % 2 === 1);
+    }
+    playSnapSound(4);
+    showToast('🔄 방향을 돌렸어요!', true);
+  },
+  undo() {
+    const last = undoStack[undoStack.length - 1];
+    if (!last) { showToast('↩️ 되돌릴 블록이 없어요'); return; }
+    removePlaced(last);
+    playSnapSound(2);
+    showToast('↩️ 방금 놓은 블록을 되돌렸어요!');
+  },
+  'zoom-in': () => zoomCamera(0.72),
+  'zoom-out': () => zoomCamera(1.38),
+  'mission-voice': () => speakKorean(gameMode === 'coop' ? COOP_VOICE : MISSIONS[currentMissionIdx].voice),
+  'mission-next': () => { if (gameMode === 'mission') startMission(currentMissionIdx + 1); },
+  'talk-close': () => setTalkOpen(false),
+  'step-tap': advanceStepBuild,
+  'step-finish': finishActiveStepBuildInstantly
+};
+stage.addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button || overlayEl.contains(button)) return;
+  initAudio();
+  const { act, item, color, q } = button.dataset;
+  if (act) ACTIONS[act]?.(button);
+  else if (item) selectItem(itemById(item));
+  else if (color !== undefined) selectPaintColor(Number(color));
+  else if (q) { speakKorean(q); showToast(`🐻 ${q}`); }
+});
+
+/* ============================================================================
+ * 16. 그리기 반복 · 화면에서 사라지면 멈춤 · 나갈 때 정리
+ * ============================================================================ */
+const keyLightOffset = new THREE.Vector3(8, 14, 6);
+let rafId = 0;
+let running = false;
+let lastFrameAt = 0;
+let globalClock = 0;
+// 느린 태블릿에서는 스스로 화질을 낮춘다: ① 해상도 낮춤 ② 그림자 끔
+let qualityLevel = 0, perfFrames = 0, perfTotal = 0;
+function watchPerformance(frameMs) {
+  if (qualityLevel >= 2 || frameMs > 250) return;
+  perfFrames++;
+  if (perfFrames <= 30) return; // 처음 몇 장은 준비하느라 느릴 수 있다
+  perfTotal += frameMs;
+  if (perfFrames < 120) return;
+  const average = perfTotal / (perfFrames - 30);
+  perfFrames = 0; perfTotal = 0;
+  if (average < 40) return;
+  qualityLevel++;
+  if (qualityLevel === 1 && pixelRatio > 1) { pixelRatio = 1; resizeRenderer(); }
+  else { qualityLevel = 2; dirLight.castShadow = false; }
+}
+
+function frame(now) {
+  if (!running) return;
+  rafId = requestAnimationFrame(frame);
+  const frameMs = now - lastFrameAt;
+  lastFrameAt = now;
+  watchPerformance(frameMs);
+  const k = Math.min(3, Math.max(0, frameMs) / (1000 / 60)); // 60fps를 1로 본 시간 배율
+  globalClock += 0.035 * k;
+
+  // 1) 부드럽게 날아가는 카메라
+  if (camFlyTarget) {
+    const ease = 1 - Math.pow(1 - camFlyTarget.speed, k);
+    camera.position.lerp(camFlyTarget.pos, ease);
+    camTarget.lerp(camFlyTarget.look, ease);
+    if (camera.position.distanceTo(camFlyTarget.pos) < 0.35) {
+      camera.position.copy(camFlyTarget.pos);
+      camTarget.copy(camFlyTarget.look);
+      camFlyTarget = null;
+    }
+  }
+  camera.lookAt(camTarget);
+  camKeyLight.position.copy(camera.position).add(keyLightOffset);
+  camKeyLight.target.position.copy(camTarget);
+  camKeyLight.target.updateMatrixWorld();
+
+  if (focusRingMesh.visible) {
+    const pulse = 1.0 + Math.sin(globalClock * 4.5) * 0.12;
+    focusRingMesh.scale.set(pulse, 1, pulse);
+  }
+
+  // 2) 조각이 위에서 통통 튀며 끼워지는 움직임
+  for (let i = stageAnimations.length - 1; i >= 0; i--) {
+    const anim = stageAnimations[i];
+    anim.t += 0.09 * k;
+    if (anim.t < 0) continue;
+    const t = Math.min(1, anim.t);
+    const c1 = 1.70158, c3 = c1 + 1;
+    const ease = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    const restY = anim.group.userData.restY;
+    if (t >= 1) {
+      anim.group.position.y = restY;
+      anim.group.scale.setScalar(1);
+      stageAnimations.splice(i, 1);
+    } else {
+      anim.group.position.y = restY + Math.max(0, (1 - ease) * 6.5);
+      anim.group.scale.setScalar(Math.max(0.01, Math.min(1.06, ease)));
+    }
+  }
+
+  // 3) 놀이기구
+  MOVING_PARTS.rotatingWheel.forEach(wheel => { wheel.rotation.z += 0.011 * k; });
+  MOVING_PARTS.spinningCarousel.forEach(part => { part.rotation.y += 0.022 * k; });
+  MOVING_PARTS.swingingShip.forEach(ship => { ship.rotation.z = Math.sin(globalClock * 1.45) * 0.68; });
+  MOVING_PARTS.dropRing.forEach(ring => { ring.position.y = 6.2 + Math.sin(globalClock * 1.85) * 4.8; });
+
+  // 4) 기찻길을 따라 달리는 기차
+  for (const t of trains) {
+    if (t.currGx === t.targetGx && t.currGz === t.targetGz) {
+      const possible = [];
+      for (const [dx, dz] of [[0, 2], [2, 0], [0, -2], [-2, 0]]) {
+        if (trackMap.has(`${t.currGx + dx},${t.currGz + dz}`)) possible.push({ gx: t.currGx + dx, gz: t.currGz + dz, dx: dx / 2, dz: dz / 2 });
+      }
+      if (possible.length === 0) continue;
+      const forward = possible.filter(p => !(p.dx === -t.dirX && p.dz === -t.dirZ));
+      const next = forward.length > 0 ? forward[Math.floor(Math.random() * forward.length)] : possible[0];
+      t.targetGx = next.gx; t.targetGz = next.gz;
+      t.dirX = next.dx; t.dirZ = next.dz;
+      t.progress = 0;
+    }
+    t.progress += t.speed * k;
+    if (t.progress >= 1) {
+      t.currGx = t.targetGx; t.currGz = t.targetGz; t.progress = 0;
+      t.mesh.position.set(t.currGx, 0.15, t.currGz);
+    } else {
+      t.mesh.position.x = t.currGx + (t.targetGx - t.currGx) * t.progress;
+      t.mesh.position.z = t.currGz + (t.targetGz - t.currGz) * t.progress;
+    }
+    t.mesh.rotation.y = Math.atan2(t.dirX, t.dirZ);
+  }
+
+  renderer.render(scene, camera);
+}
+function startLoop() {
+  if (running || destroyed || document.hidden) return;
+  running = true;
+  lastFrameAt = performance.now();
+  rafId = requestAnimationFrame(frame);
+}
+function stopLoop() {
+  running = false;
+  cancelAnimationFrame(rafId);
+}
+
+function onVisibilityChange() {
+  if (document.hidden) { stopLoop(); stopSpeech(); audioCtx?.suspend?.().catch?.(() => {}); }
+  else startLoop();
+}
+document.addEventListener('visibilitychange', onVisibilityChange);
+
+const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeRenderer) : null;
+resizeObserver?.observe(stage);
+window.addEventListener('resize', resizeRenderer);
+window.addEventListener('orientationchange', resizeRenderer);
+
+function dispose() {
+  if (destroyed) return;
+  destroyed = true;
+  stopLoop();
+  stopSpeech();
+  clearTimeout(toastTimer);
+  clearTimeout(talkTimer);
+  clearMissionTimers();
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  resizeObserver?.disconnect();
+  window.removeEventListener('resize', resizeRenderer);
+  window.removeEventListener('orientationchange', resizeRenderer);
+  window.removeEventListener('pointerup', onPointerEnd);
+  window.removeEventListener('pointercancel', onPointerEnd);
+  try { audioCtx?.close?.(); } catch (error) {}
+  scene.traverse(child => {
+    if (child.isInstancedMesh) child.dispose();
+    if (child.geometry) child.geometry.dispose();
+  });
+  materialCache.forEach(mat => mat.dispose());
+  hitGeoCache.forEach(geo => geo.dispose());
+  renderer.dispose();
+}
+window.addEventListener('pagehide', dispose);
+window.addEventListener('pageshow', e => { if (e.persisted && destroyed) window.location.reload(); });
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  dispose();
+  showUnavailable();
+}, { once: true });
+
+// 시작!
+renderPalette();
+refreshBottomSlot();
+resizeRenderer();
+startLoop();
+$('loading')?.remove();
+showToast('✨ 블록 월드에 온 걸 환영해요! 그림을 고르고 바닥을 톡!', true);
+
+} catch (error) {
+  console.warn('Block world could not start.', error);
+  showUnavailable();
+}
+})();
+</script>
+</body>
+</html>

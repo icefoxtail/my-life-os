@@ -202,10 +202,10 @@ async function test(name, run) { await run(); cases.push(name); }
     assert.equal(f.api.state.flipped.length, 1);
     assert.equal(f.container.querySelector('.memory-speech-banner'), currentBanner, 'late old callback cannot hide the new card label');
   });
-  await test('wrong pair stays visible for 900ms and then allows another try', async () => {
+  await test('wrong pair stays visible for 1600ms and then allows another try', async () => {
     const f = await fixture();
     f.api.handleMemoryCardClick(0); f.utterances.at(-1).onend(); await flush(); f.api.handleMemoryCardClick(2);
-    await f.time.advance(899);
+    await f.time.advance(1599);
     assert.equal(f.api.state.locked, true);
     assert.equal(f.cards.filter(card => card.classList.contains('is-open')).length, 2);
     await f.time.advance(1);
@@ -229,7 +229,7 @@ async function test(name, run) { await run(); cases.push(name); }
     assert.equal(f.api.state.matched, 0); assert.equal(f.api.state.isPreviewing, true); assert.equal(f.api.state.locked, true);
     assert.equal(f.container.querySelector('.memory-speech-banner'), banner);
     assert.equal(f.api.state.cancelRoleWait, null);
-    await f.time.advance(1800); assert.equal(f.api.state.locked, false);
+    await f.time.advance(6000); assert.equal(f.api.state.locked, false);
     await f.time.advance(15000); assert.equal(f.rewardCount, 0);
   });
   await test('destroy clears role watchdog and never awards for an old callback', async () => {

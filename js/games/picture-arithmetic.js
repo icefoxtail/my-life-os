@@ -222,9 +222,9 @@
     const selected = selectedRef(), personal = view.choiceSourceKind === 'artwork';
     const objects = view.choiceObjects.filter(object => personal || object.category === view.category);
     return '<div class="pa-choice-controls"><div class="pa-source-kinds" role="group" aria-label="그림 출처">' +
-      [['recommended', '추천 그림'], ['artwork', '내 그림']].map(([kind, label]) => '<button type="button" data-pa-action="sourceKind" data-value="' + kind + '" aria-pressed="' + (view.choiceSourceKind === kind) + '">' + label + '</button>').join('') + '</div>' +
-      (personal ? '' : '<div class="pa-categories" role="group" aria-label="그림 종류">' + categoryOptions().map(category => '<button type="button" data-pa-action="category" data-value="' + category[0] + '" aria-pressed="' + (view.category === category[0]) + '"><span aria-hidden="true">' + category[1] + '</span>' + category[2] + '</button>').join('') + '</div>') + '</div>' +
-      '<div class="pa-objects" role="group" aria-label="그림 고르기">' + (objects.length ? objects.map(object => '<button type="button" class="pa-object-choice" data-pa-action="object" data-value="' + esc(object.id) + '" data-source-kind="' + object.sourceKind + '" aria-label="' + (personal ? '내 그림 ' : '추천 그림 ') + esc(object.nameKo) + ' 고르기" aria-pressed="' + (selected.id === object.id && selected.sourceKind === object.sourceKind) + '">' + C().picture(object) + '<span>' + esc(object.nameKo) + '</span></button>').join('') :
+      [['recommended', '추천 그림'], ['artwork', '내 그림']].map(([kind, label]) => '<button type="button" data-pa-action="sourceKind" data-value="' + kind + '" aria-pressed="' + (view.choiceSourceKind === kind) + '"><span aria-hidden="true">' + (kind === 'artwork' ? '🖍️' : '⭐') + '</span><b>' + label + '</b></button>').join('') + '</div>' +
+      (personal ? '' : '<div class="pa-categories" role="group" aria-label="그림 종류">' + categoryOptions().map(category => '<button type="button" data-pa-action="category" data-value="' + category[0] + '" aria-pressed="' + (view.category === category[0]) + '"><span aria-hidden="true">' + category[1] + '</span><b>' + category[2] + '</b></button>').join('') + '</div>') + '</div>' +
+      '<div class="pa-objects" role="group" aria-label="그림 고르기">' + (objects.length ? objects.map(object => '<button type="button" class="pa-object-choice" data-pa-action="object" data-value="' + esc(object.id) + '" data-source-kind="' + object.sourceKind + '" aria-label="' + (personal ? '내 그림 ' : '추천 그림 ') + esc(object.nameKo) + ' 고르기" aria-pressed="' + (selected.id === object.id && selected.sourceKind === object.sourceKind) + '">' + C().picture(object) + '<span class="pa-object-name">' + esc(object.nameKo) + '</span><span class="pa-object-check" aria-hidden="true">✓</span></button>').join('') :
         '<div class="pa-choice-empty"><p>불러올 내 그림이 없어요.</p><p>그림판에서 먼저 색칠해 보세요.</p><button type="button" data-pa-action="sourceKind" data-value="recommended">추천 그림 보기</button></div>') + '</div>';
   }
   function groupButtonsMarkup() {
@@ -235,7 +235,7 @@
     const low = [0, 11, 21][view.range], high = [10, 20, 30][view.range];
     const max = s.mode === 'share' ? 30 : 30 - (s.activeTerm === 'b' ? s.a : s.b);
     return '<div class="pa-picker-heading"><strong>' + (s.mode === 'share' ? '나눌 그림과 숫자' : s.activeTerm === 'b' ? '두 번째 그림과 숫자' : '첫 번째 그림과 숫자') + '</strong><span>고르면 바로 시작해요</span></div>' +
-      '<button type="button" class="pa-choose-picture" data-pa-action="choosePicture" data-value="' + (s.mode === 'share' ? 'share' : s.activeTerm) + '" aria-haspopup="dialog">' + C().picture(item(slot)) + '<span>' + esc(item(slot).nameKo) + '<small>' + (view.choices[slot].actual.sourceKind === 'artwork' ? '내 그림 · ' : '') + '그림 바꾸기 ▾</small></span></button>' +
+      '<button type="button" class="pa-choose-picture" data-pa-action="choosePicture" data-value="' + (s.mode === 'share' ? 'share' : s.activeTerm) + '" aria-label="' + esc(item(slot).nameKo) + ' 그림 바꾸기" aria-haspopup="dialog">' + C().picture(item(slot)) + '<span class="pa-choose-label"><small>' + (view.choices[slot].actual.sourceKind === 'artwork' ? '내 그림 · ' : '') + esc(item(slot).nameKo) + '</small><strong>그림 바꾸기</strong></span><span class="pa-choose-arrow" aria-hidden="true">▾</span></button>' +
       '<div class="pa-inline-pictures">' + pictureChoicesMarkup() + '</div>' +
       '<div class="pa-ranges" role="group" aria-label="숫자 범위">' + ['0–10', '11–20', '21–30'].map((label, index) => '<button type="button" data-pa-action="range" data-value="' + index + '" aria-pressed="' + (view.range === index) + '">' + label + '</button>').join('') + '</div>' +
       '<div class="pa-numbers" role="group" aria-label="원하는 숫자">' + Array.from({ length: high - low + 1 }, (_, index) => index + low).map(value => '<button type="button" data-pa-action="number" data-value="' + value + '" aria-label="' + value + ' 선택" aria-pressed="' + (value === n) + '"' + (value > max ? ' disabled' : '') + '>' + value + '</button>').join('') + '</div>' +
@@ -243,18 +243,18 @@
   }
   function footerMarkup() {
     const s = view.state;
-    return '<div class="pa-play-controls"><button type="button" class="pa-pause" data-pa-action="pause" aria-label="잠깐 멈추기">Ⅱ 멈춤</button>' +
-      (s.mode === 'add' ? '<button type="button" class="pa-strategy" data-pa-action="strategy" aria-pressed="' + (s.strategy === 'on') + '">' + (s.strategy === 'on' ? '이어 세기 ✓' : '이어 세기') + '</button>' : '') +
+    return '<div class="pa-play-controls"><button type="button" class="pa-pause" data-pa-action="pause" aria-label="잠깐 멈추기"><span class="pa-btn-icon" aria-hidden="true">Ⅱ</span><span class="pa-btn-label">멈춤</span></button>' +
+      (s.mode === 'add' ? '<button type="button" class="pa-strategy" data-pa-action="strategy" aria-pressed="' + (s.strategy === 'on') + '">' + (s.strategy === 'on' ? '<span class="pa-btn-icon" aria-hidden="true">✓</span>' : '') + '<span class="pa-btn-label">이어 세기</span></button>' : '') +
       '<div class="pa-readings" role="group" aria-label="수 읽는 방법">' + (language() === 'en' ? '<span class="pa-english">🌐 English · one, two</span>' :
       '<button type="button" data-pa-action="style" data-value="native" aria-pressed="' + (s.style === 'native') + '">하나·둘</button><button type="button" data-pa-action="style" data-value="sino" aria-pressed="' + (s.style === 'sino') + '">일·이</button>') + '</div>' +
-      '<button type="button" class="pa-replay" data-pa-action="replay">↻ ' + (s.mode === 'share' ? '다시 나누기' : '다시 세기') + '</button></div><p class="pa-sound-note pa-artwork-note" data-missing-artwork="' + missingArtwork() + '"' + (missingArtwork() ? '' : ' hidden') + '>' + (missingArtwork() ? '내 그림이 없어 견본으로 놀아요' : '그림과 숫자로 계속 놀아요') + '</p>';
+      '<button type="button" class="pa-replay" data-pa-action="replay" aria-label="' + (s.mode === 'share' ? '다시 나누기' : '다시 세기') + '"><span class="pa-btn-icon" aria-hidden="true">↻</span><span class="pa-btn-label">' + (s.mode === 'share' ? '다시 나누기' : '다시 세기') + '</span></button></div><p class="pa-sound-note pa-artwork-note" data-missing-artwork="' + missingArtwork() + '"' + (missingArtwork() ? '' : ' hidden') + '>' + (missingArtwork() ? '내 그림이 없어 견본으로 놀아요' : '그림과 숫자로 계속 놀아요') + '</p>';
   }
   function paint() {
     if (!view.container || !view.state) return;
     const s = view.state;
     view.container.innerHTML = '<section class="pa-root" data-mode="' + s.mode + '" data-age="' + age() + '">' +
       '<header class="pa-top"><button type="button" class="pa-icon pa-home" data-pa-action="home" aria-label="숫자놀이터로">🏠</button><h2>그림으로<br><strong>더하고 나누기</strong></h2><div class="pa-top-tools"><button type="button" class="pa-icon" data-pa-action="mute" aria-label="' + (s.muted ? '소리 켜기' : '소리 끄기') + '" aria-pressed="' + s.muted + '">' + (s.muted ? '🔇' : '🔊') + '</button><button type="button" class="pa-icon pa-age" data-pa-action="settings" aria-label="놀이 모드 설정"><strong>' + age() + '</strong><small>세 ⚙</small></button></div></header>' +
-      '<nav class="pa-modes" aria-label="연산 놀이"><button type="button" data-pa-action="mode" data-value="add" aria-pressed="' + (s.mode === 'add') + '"><span aria-hidden="true">＋</span> 더하기</button><button type="button" data-pa-action="mode" data-value="share" aria-pressed="' + (s.mode === 'share') + '"><span aria-hidden="true">÷</span> 똑같이 나누기</button></nav>' +
+      '<nav class="pa-modes" aria-label="연산 놀이"><button type="button" data-pa-action="mode" data-value="add" aria-pressed="' + (s.mode === 'add') + '"><span aria-hidden="true">＋</span><b>더하기</b></button><button type="button" data-pa-action="mode" data-value="share" aria-pressed="' + (s.mode === 'share') + '"><span aria-hidden="true">÷</span><b>똑같이 나누기</b></button></nav>' +
       '<main class="pa-stage">' + expressionMarkup() + '<div class="pa-board" role="region" aria-label="' + (s.mode === 'share' ? '그림을 똑같이 나누는 자리' : '두 그림을 모아 세는 자리') + '">' + boardMarkup() + '</div>' +
       '<div class="pa-progress"><strong class="pa-count-now">0</strong><span class="pa-count-word">' + (s.mode === 'share' ? '한 바퀴씩 나눠요' : '함께 세어요') + '</span><span class="pa-status" role="status" aria-live="polite">그림이 모두 나타났어요</span></div></main>' +
       '<aside class="pa-picker" aria-label="그림과 숫자 고르기">' + pickerMarkup() + '</aside><footer class="pa-footer">' + footerMarkup() + '</footer></section>';
@@ -326,7 +326,7 @@
     const button = view.container?.querySelector('[data-pa-action="pause"]');
     if (!button) return;
     const paused = view.sequence?.isPaused?.() || false;
-    button.textContent = paused ? '▶ 이어서' : 'Ⅱ 멈춤';
+    button.innerHTML = '<span class="pa-btn-icon" aria-hidden="true">' + (paused ? '▶' : 'Ⅱ') + '</span><span class="pa-btn-label">' + (paused ? '이어서' : '멈춤') + '</span>';
     button.setAttribute('aria-label', paused ? '멈춘 곳부터 이어서 세기' : '잠깐 멈추기');
     button.setAttribute('aria-pressed', String(paused));
     button.disabled = view.complete;

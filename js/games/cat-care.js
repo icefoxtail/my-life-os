@@ -1101,6 +1101,19 @@
       .cc-care-v2.is-landscape .cc-care-copy{font-size:14px}
       @media(orientation:portrait) and (max-height:650px){.cc-care-v2{padding:7px;gap:6px}.cc-care-v2 .cc-btn{min-height:50px;font-size:24px}.cc-care-v2 .cc-care-story{padding:6px 8px}.cc-care-v2 .cc-need-title{font-size:18px}.cc-care-v2 .cc-care-copy{font-size:14px}}
       @media(orientation:landscape) and (max-height:400px){.cc-care-v2.is-landscape{padding:6px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(236px,43%)}.cc-care-v2.is-landscape .cc-care-actions{gap:5px}.cc-care-v2.is-landscape .cc-care-story{padding:4px 7px}.cc-care-v2.is-landscape .cc-care-footer{gap:5px}.cc-care-v2.is-landscape .cc-care-footer .cc-care-control{font-size:13px}}
+      /* Child touch sizing: last and more specific than the blocks above, so every control stays
+         64px or more on every layout. The game shell's 68px back button floats at the top-left. */
+      .cc-care-v2 .cc-care-control{min-width:64px;min-height:64px;font-size:17px;white-space:nowrap;border-radius:18px;touch-action:manipulation}
+      .cc-care-v2 .cc-care-control[data-cat-listen]{width:64px;font-size:28px}
+      .cc-care-v2 .cc-care-footer .cc-care-control{font-size:clamp(16px,2vw,19px);padding:6px}
+      .game-play-screen .cc-care-v2 .cc-care-header{padding-left:calc(78px + env(safe-area-inset-left,0px));min-height:68px}
+      .cc-care-v2 .cc-btn,.cc-care-v2.is-landscape .cc-btn{min-height:72px;flex-direction:column;gap:4px;font-size:34px}
+      .cc-care-v2 .cc-btn-label,.cc-care-v2.is-landscape .cc-btn-label{font-size:17px;white-space:nowrap}
+      .cc-care-v2.is-landscape{grid-template-rows:68px auto minmax(0,1fr) 64px}
+      .cc-root .cc-small-btn{min-height:64px;font-size:17px;border-radius:18px;white-space:nowrap}
+      .cc-complete .cc-c-btn,.cc-complete.is-landscape .cc-c-btn{min-height:68px;font-size:clamp(17px,2.4vw,22px);white-space:nowrap}
+      @media(orientation:portrait) and (max-height:650px){.cc-care-v2 .cc-btn{min-height:64px;font-size:28px}}
+      @media(orientation:landscape) and (max-height:400px){.cc-care-v2.is-landscape .cc-care-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.cc-care-v2.is-landscape .cc-btn{min-height:64px;font-size:28px}.cc-care-v2.is-landscape .cc-btn-label{font-size:15px}.cc-care-v2.is-landscape .cc-care-footer .cc-care-control{font-size:16px}}
       @media(prefers-reduced-motion:reduce){.cc-particle{animation:none}.cc-main-img{animation:none;transition:none}}
     `;
 

@@ -638,8 +638,27 @@
           }
         }
 
+        /* ── Child touch sizing for the picker bar. Kept last and more specific than the
+              landscape blocks above so no short-landscape rule can shrink it. The game
+              shell's 68px back button floats over the bar's left end. ── */
+        .letter-play-wrapper .slp-vowel-bar,
+        .letter-play-landscape.letter-play-wrapper .slp-vowel-bar { padding: 8px 12px 10px 86px; gap: 10px; }
+        .letter-play-wrapper .slp-vowel-chip,
+        .letter-play-landscape.letter-play-wrapper .slp-vowel-chip { min-width: 68px; width: 68px; height: 68px; font-size: 28px; border-width: 4px; }
+        .letter-play-wrapper .slp-cat-chip,
+        .letter-play-landscape.letter-play-wrapper .slp-cat-chip {
+          min-width: 88px !important; width: 88px; height: 88px; padding: 5px 3px 6px !important;
+          border-radius: 22px !important; font-size: 17px !important; line-height: 1.05; color: #2b4a66;
+          display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 2px;
+          white-space: nowrap; overflow: hidden;
+        }
+        .letter-play-wrapper .slp-cat-chip.active { color: #fff; transform: none; box-shadow: 0 6px 0 rgba(56,182,255,0.4), 0 0 0 4px rgba(56,182,255,0.32); }
+        .slp-cat-pic { width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; pointer-events: none; font-size: 40px; line-height: 1; }
+        .slp-cat-pic svg, .slp-cat-pic img { display: block; width: 52px; height: 52px; object-fit: contain; }
+        .slp-cat-name { pointer-events: none; }
+
         @media (max-width: 430px) {
-          .slp-vowel-chip { min-width: 62px; height: 62px; font-size: 22px; }
+          .letter-play-wrapper .slp-vowel-bar { padding-left: 76px; gap: 8px; }
           .slp-balloon-body { width: clamp(115px, 32vw, 160px); height: clamp(140px, 38vw, 190px); }
           .slp-icon-btn { width: 85px; height: 85px; font-size: 38px; }
         }
@@ -715,8 +734,25 @@
       Object.keys(this._wordCategories).forEach(cat => {
         const chip = document.createElement('button');
         chip.className = 'slp-vowel-chip slp-cat-chip' + (this._selectedVowel === null && this._selectedCategory === cat ? ' active' : '');
-        chip.textContent = cat;
-        chip.style.cssText = 'min-width:100px; border-radius:25px; font-size:18px; padding:0 15px;';
+        // Square picture button: picture first, short name under it.
+        const catName = String(cat).replace(/^[^가-힣A-Za-z]+/, '') || String(cat);
+        const catEmoji = String(cat).replace(catName, '');
+        const catPictures = {
+          '탈것': '<img src="./assets/vehicles/transport/car.png" alt="" draggable="false">',
+          '동물': '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M20 20c-12 4-14 26-8 40 6 6 14 0 16-10z" fill="#8a5a2f" stroke="#4d2f14" stroke-width="5" stroke-linejoin="round"/><path d="M76 20c12 4 14 26 8 40-6 6-14 0-16-10z" fill="#8a5a2f" stroke="#4d2f14" stroke-width="5" stroke-linejoin="round"/><ellipse cx="48" cy="50" rx="30" ry="32" fill="#e8b876" stroke="#4d2f14" stroke-width="5"/><ellipse cx="48" cy="62" rx="15" ry="12" fill="#fff4dc"/><circle cx="36" cy="44" r="5.5" fill="#2b1a0c"/><circle cx="60" cy="44" r="5.5" fill="#2b1a0c"/><ellipse cx="48" cy="56" rx="6.5" ry="5" fill="#2b1a0c"/></svg>',
+          '음식': '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M48 30c-9-8-30-6-32 16-2 20 12 38 22 38 5 0 6-3 10-3s5 3 10 3c10 0 24-18 22-38-2-22-23-24-32-16z" fill="#f0453a" stroke="#8f1d17" stroke-width="5" stroke-linejoin="round"/><path d="M48 30c0-8 2-14 7-19" fill="none" stroke="#7a4a1c" stroke-width="6" stroke-linecap="round"/><path d="M54 21c5-10 16-12 24-9-2 10-12 15-24 9z" fill="#57c244" stroke="#2c7a22" stroke-width="4" stroke-linejoin="round"/></svg>',
+          '자연': '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M10 74a38 38 0 0 1 76 0" fill="none" stroke="#f0453a" stroke-width="9"/><path d="M19 74a29 29 0 0 1 58 0" fill="none" stroke="#ffc233" stroke-width="9"/><path d="M28 74a20 20 0 0 1 40 0" fill="none" stroke="#57c244" stroke-width="9"/><path d="M37 74a11 11 0 0 1 22 0" fill="none" stroke="#4d96ff" stroke-width="9"/><ellipse cx="16" cy="76" rx="14" ry="9" fill="#fff" stroke="#9fb6c8" stroke-width="3"/><ellipse cx="80" cy="76" rx="14" ry="9" fill="#fff" stroke="#9fb6c8" stroke-width="3"/></svg>'
+        };
+        chip.type = 'button';
+        chip.setAttribute('aria-label', catName);
+        chip.setAttribute('aria-pressed', String(this._selectedVowel === null && this._selectedCategory === cat));
+        const pic = document.createElement('span');
+        pic.className = 'slp-cat-pic';
+        if (catPictures[catName]) pic.innerHTML = catPictures[catName]; else pic.textContent = catEmoji;
+        const label = document.createElement('span');
+        label.className = 'slp-cat-name';
+        label.textContent = catName;
+        chip.append(pic, label);
         chip.addEventListener('click', () => {
           this._initAudio();
           this._selectedVowel    = null;

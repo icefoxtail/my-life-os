@@ -280,8 +280,8 @@
       }
 
       .vz-mode-btn {
-        width: clamp(55px, 14vw, 76px);
-        height: clamp(55px, 14vw, 76px);
+        width: clamp(64px, 17vw, 80px);
+        height: clamp(64px, 17vw, 80px);
         border-radius: 50%;
         font-size: clamp(28px, 7vw, 40px);
         background: #fff;
@@ -613,8 +613,8 @@
       }
 
       .vz-tablet-layout .vz-mode-btn {
-        width: clamp(66px, 7vw, 92px);
-        height: clamp(66px, 7vw, 92px);
+        width: clamp(76px, 7vw, 92px);
+        height: clamp(76px, 7vw, 92px);
         font-size: clamp(34px, 4vw, 48px);
       }
 

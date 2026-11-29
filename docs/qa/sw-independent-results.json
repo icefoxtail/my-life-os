@@ -1,11 +1,11 @@
 {
-  "reviewedAt": "2026-11-15T13:26:51.724Z",
+  "reviewedAt": "2026-11-29T10:00:50.838Z",
   "source": "sw.js",
-  "sourceSha256": "5faf86dc561b2295cdd9a2e8c88a5447c4f208b700ddbfc8d7833e5bfb99ba49",
+  "sourceSha256": "9c92f120dd5c899f16c65ca41c3e47ecacbce9a2db76d5edde608af18c90a5fc",
   "result": "PASS",
   "verification": "Node VM contract checks with asynchronous fetch/cache doubles; not browser installation evidence",
   "fullInstall": {
-    "assets": 156,
+    "assets": 172,
     "maxFetching": 4,
     "maxPutting": 4,
     "skipped": 1,

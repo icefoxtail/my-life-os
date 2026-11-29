@@ -98,10 +98,11 @@
       }
 
       .kz-home{
-        min-width:72px;
+        min-width:76px;
+        min-height:68px;
         border:none;
         font:inherit;
-        font-size:clamp(17px,4.6vw,22px);
+        font-size:30px;
         cursor:pointer;
         -webkit-tap-highlight-color:transparent;
       }
@@ -270,6 +271,8 @@
         font-size:clamp(17px,4.6vw,25px);
         font-weight:900;
         line-height:1.05;
+        white-space:nowrap;
+        touch-action:manipulation;
         cursor:pointer;
         border:5px solid #fff;
         box-shadow:0 6px 0 rgba(0,0,0,.15);
@@ -311,15 +314,29 @@
           padding:10px 14px 6px;
         }
 
+        /* Landscape tablet: four near-square picture cards a row, one-line names. */
+        .kz-song-grid{
+          grid-template-columns:repeat(4,minmax(0,1fr));
+          gap:12px;
+        }
+
+        .kz-song-title{
+          font-size:clamp(16px,2.1vw,24px);
+          white-space:nowrap;
+          overflow:hidden;
+          text-overflow:ellipsis;
+        }
+
         .kz-player-root{
           padding:6px 12px max(8px,env(safe-area-inset-bottom));
           gap:8px;
         }
 
         .kz-bottom-btn{
-          min-height:58px;
+          min-height:68px;
           border-radius:20px;
-          font-size:clamp(16px,3vw,23px);
+          font-size:clamp(17px,3vw,23px);
+          white-space:nowrap;
         }
       }
 

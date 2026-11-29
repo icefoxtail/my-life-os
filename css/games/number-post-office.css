@@ -225,6 +225,207 @@
 @keyframes npo-pointer { 0%,100% { transform: translateY(0); } 35% { transform: translateY(-12px); } }
 @keyframes npo-example-item { 0%,25% { opacity: .2; transform: translate(-45px,-20px); } 65%,100% { opacity: 1; transform: translate(0,0); } }
 
+/* ── Touch-first layer: every control a small finger uses is 64px or more,
+   pickers are square picture buttons, and labels stay on one line. ── */
+.npo-root { grid-template-rows: 64px auto auto minmax(0, 1fr) auto; }
+.npo-icon-button { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 20px; font-size: 28px !important; }
+.npo-age strong { font-size: 24px; }
+.npo-age small { font-size: 16px; white-space: nowrap; }
+.npo-friend { width: 92px; flex-basis: 92px; font-size: 16px; white-space: nowrap; }
+.npo-order { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 5px 12px; align-items: center; }
+.npo-order-title { display: contents; }
+.npo-order-title > span { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.npo-goals { grid-column: 1; grid-row: 2; min-width: 0; overflow: hidden; padding-bottom: 3px; }
+.npo-goal { flex: 0 1 auto; min-width: 0; }
+.npo-range { grid-column: 2; grid-row: 1 / 3; justify-content: center; min-height: 64px; min-width: 64px; padding: 8px 16px; border-radius: 18px; font-size: 20px !important; box-shadow: 0 3px 0 #cfdac2; }
+.npo-range > span { font-size: 16px; }
+.npo-goal { min-height: 64px; box-shadow: 0 3px 0 #e2d4b6; }
+.npo-goal > strong { white-space: nowrap; }
+.npo-goal > strong > small { font-size: 16px; }
+.npo-route { gap: 8px; }
+.npo-route-label { font-size: 16px; white-space: nowrap; }
+.npo-route-dash { width: 10px; }
+.npo-stop { width: 68px; min-width: 68px; height: 68px; padding: 0; justify-content: center; border-radius: 18px; border-width: 4px !important; box-shadow: 0 3px 0 #d3cfba; }
+.npo-stop > .npo-picture { width: 48px; height: 48px; font-size: 40px; }
+.npo-stop > span:last-child { position: absolute; right: -7px; bottom: -7px; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; background: #fffaf0; border: 2px solid #d8cfb6; font-size: 16px; line-height: 22px; text-align: center; }
+.npo-stop.current { background: #fff3d6; border-color: #d08a3e !important; box-shadow: 0 4px 0 #d08a3e; }
+.npo-stop.current > span:last-child { background: #d08a3e; border-color: #d08a3e; color: #fffaf0; }
+.npo-stop.done > span:last-child { background: #4f8a6c; border-color: #4f8a6c; color: #fffaf0; }
+.npo-workspace { gap: 14px; }
+.npo-panel { display: grid; gap: 8px; padding: 10px 14px; }
+.npo-panel-top { min-height: 0; }
+.npo-warehouse { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'top pager' 'grid grid'; }
+.npo-warehouse > .npo-panel-top { grid-area: top; }
+.npo-warehouse > .npo-stock-grid { grid-area: grid; align-self: stretch; }
+.npo-warehouse > .npo-pager { grid-area: pager; }
+.npo-types { gap: 10px; margin-left: auto; }
+.npo-type { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 88px; height: 88px; flex: 0 0 auto; padding: 4px; border-radius: 20px; border-width: 4px !important; box-shadow: 0 3px 0 #cdd9c0; }
+.npo-type > .npo-picture { width: 52px; height: 52px; font-size: 40px; }
+.npo-type-name { font-size: 16px; line-height: 1.15; white-space: nowrap; }
+.npo-type.active { border-color: #3e8f7c !important; background: #fff9e7; box-shadow: 0 4px 0 #3e8f7c; }
+.npo-type.active::after { content: '✓'; position: absolute; right: -9px; top: -9px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fffaf0; background: #3e8f7c; color: #fffaf0; font: 15px/22px system-ui, sans-serif; text-align: center; }
+.npo-ten-grid { --npo-gap: 9px; gap: var(--npo-gap); }
+.npo-item, .npo-empty-slot { min-height: 64px; }
+@supports (width: 1cqw) {
+  /* Square ten-frame cells sized from both the width and the height on offer. */
+  .npo-ten-grid { container-type: size; grid-template-columns: repeat(5, auto); grid-template-rows: repeat(2, auto); justify-content: center; align-content: center; min-height: calc(128px + var(--npo-gap)); }
+  .npo-ten-grid > .npo-item, .npo-ten-grid > .npo-empty-slot { width: max(64px, min(100px, calc((100cqw - 4 * var(--npo-gap)) / 5), calc((100cqh - var(--npo-gap)) / 2))); max-width: none; min-height: 0; }
+}
+.npo-cargo { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'title trucks reset pager' 'body body body body'; }
+.npo-cargo > .npo-panel-top { display: contents; }
+.npo-cargo h2 { grid-area: title; align-self: center; }
+.npo-reset { grid-area: reset; align-self: center; width: 64px; height: 64px; border-radius: 18px; font-size: 30px !important; box-shadow: 0 3px 0 #ddd2ba; }
+.npo-trucks { grid-area: trucks; align-items: center; }
+.npo-cargo-body { grid-area: body; }
+.npo-cargo-bottom { grid-area: pager; }
+.npo-truck-tab { flex: 0 1 auto; min-width: 120px; min-height: 88px; padding: 2px 12px; gap: 8px; border-radius: 20px; border-width: 4px !important; box-shadow: 0 3px 0 #ddd2ba; }
+.npo-truck-tab.active { border-color: #d08a3e !important; background: #fff2d9; box-shadow: 0 4px 0 #d08a3e; }
+.npo-truck-tab > .npo-picture { flex: 0 1 auto; min-width: 0; }
+.npo-truck-tab small { font-size: 16px; }
+.npo-cargo-grid { flex: 1 1 0; width: 100%; }
+.npo-bundle { min-height: 64px; }
+.npo-equation { font-size: 16px; }
+.npo-pager { gap: 8px; min-height: 0; }
+.npo-pager-single { display: none; }
+.npo-pager > span { min-width: 0; font-size: 16px; white-space: nowrap; }
+.npo-pager button { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 18px; font-size: 34px !important; box-shadow: 0 3px 0 #cfdac2; }
+.npo-pager button:disabled { box-shadow: none; }
+.npo-status { min-height: 24px; padding: 0 5px 6px; font-size: 17px; }
+.npo-actions { max-width: 760px; }
+.npo-tool-button { flex: 0 0 88px; min-height: 64px; border-radius: 20px; }
+.npo-tool-button b { font-size: 26px; white-space: nowrap; }
+.npo-tool-button span { font-size: 16px; line-height: 1.1; white-space: nowrap; }
+.npo-deliver-button { min-height: 64px; border-radius: 20px; }
+.npo-deliver-button > strong { font-size: 24px; }
+.npo-sound-note { font-size: 13px; }
+.npo-soft-button { min-height: 64px; padding: 10px 20px; border-radius: 18px; font-size: 19px !important; white-space: nowrap; }
+.npo-delivery, .npo-result { inset: 84px 12px 12px; }
+.npo-result-actions > div { gap: 10px; }
+.npo-result-actions > div > button { font-size: 18px !important; padding: 10px 12px; }
+.npo-dialog-close { top: 8px; right: 8px; width: 64px; height: 64px; border-radius: 20px; }
+.npo-dialog h2 { margin: 14px 60px 10px; }
+.npo-challenge-choices button { min-height: 120px; justify-content: center; border-width: 4px !important; box-shadow: 0 3px 0 #d6dcc4; }
+.npo-challenge-choices button.active { border-color: #3e8f7c !important; background: #dcefd9; box-shadow: 0 4px 0 #3e8f7c; }
+.npo-challenge-choices strong { white-space: nowrap; }
+.npo-challenge-choices small { font-size: 16px; }
+.npo-dialog-note { font-size: 14px !important; }
+.npo-continue { min-height: 64px; border-radius: 20px; font-size: 21px !important; white-space: nowrap; }
+
+@media (orientation: landscape) and (min-width: 640px) {
+  /* Tablet landscape: the order card and the three friends share one row so
+     the two ten-frames keep the height. */
+  .npo-root {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 64px auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top top' 'request route' 'work work' 'foot foot';
+    column-gap: 12px;
+    padding-left: max(16px, env(safe-area-inset-left), calc((100% - 1160px) / 2));
+    padding-right: max(16px, env(safe-area-inset-right), calc((100% - 1160px) / 2));
+  }
+  .npo-root > * { max-width: none; }
+  .npo-top { grid-area: top; }
+  .npo-request { grid-area: request; }
+  .npo-route { grid-area: route; padding: 8px 16px; border-radius: 24px; background: #fffaf0; border: 2px solid #e8dec9; box-shadow: 0 4px 0 #e9dfc9; }
+  .npo-route-label { display: none; }
+  .npo-workspace { grid-area: work; }
+  .npo-footer { grid-area: foot; }
+}
+@media (orientation: landscape) and (min-width: 640px) and (max-width: 1100px) {
+  .npo-panel h2, .npo-pager > span { display: none; }
+  .npo-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .npo-truck-tab { min-width: 104px; padding: 2px 8px; gap: 6px; }
+  .npo-truck-tab > .npo-picture { width: 64px; height: 44px; font-size: 38px; }
+}
+@media (orientation: landscape) and (min-width: 640px) and (max-width: 900px) {
+  /* Two trucks, the reset and both page arrows share one 64px row here. */
+  .npo-mini-tens { display: none; }
+  .npo-workspace { gap: 8px; }
+  .npo-trucks { gap: 6px; }
+  .npo-truck-tab { min-width: 72px; padding: 2px 5px; gap: 3px; }
+  .npo-truck-tab small { display: none; }
+  .npo-truck-tab > .npo-picture { width: 38px; height: 30px; font-size: 28px; }
+  .npo-pager { gap: 6px; }
+}
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 620px) {
+  /* Short tablet heights (browser bar showing): spoken and pictured parts
+     stay, repeated wording steps aside. */
+  .npo-root { gap: 8px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .npo-request { padding: 6px 12px; gap: 12px; border-radius: 20px; }
+  .npo-friend { width: 64px; flex-basis: 64px; }
+  .npo-friend > .npo-picture { width: 62px; height: 62px; font-size: 50px; }
+  .npo-friend > span:last-child, .npo-order-title > span { display: none; }
+  .npo-order { grid-template-rows: auto; }
+  .npo-goals { grid-row: 1; }
+  .npo-range { grid-row: 1; }
+  .npo-route { padding: 4px 12px; border-radius: 20px; }
+  .npo-stop { width: 64px; min-width: 64px; height: 64px; }
+  .npo-panel { padding: 8px 12px; gap: 6px; border-radius: 20px; }
+  .npo-panel h2 { display: none; }
+  .npo-status { min-height: 20px; padding: 0 4px 4px; font-size: 15px; }
+  .npo-sound-note { margin-top: 2px !important; }
+  .npo-delivery, .npo-result { inset: 80px 8px 8px; padding: 10px 20px; border-radius: 20px; }
+  .npo-delivery { justify-content: flex-start; }
+  .npo-delivery h2 { font-size: 25px; }
+  .npo-delivery-scene { height: 195px; width: 560px; max-width: 95%; margin: 0 auto; flex: 1; min-height: 150px; }
+  .npo-delivery-road { bottom: 15px; height: 35px; }
+  .npo-delivery-road::after { top: 13px; }
+  .npo-moving-truck { --npo-travel: clamp(200px, 40vw, 350px); bottom: 32px; width: 134px; height: 75px; }
+  .npo-shipment { bottom: 64px; width: 110px; padding: 3px; }
+  .npo-shipment .npo-picture { width: 23px; height: 23px; }
+  .npo-post-building { bottom: 47px; width: 75px; height: 85px; }
+  .npo-post-building::before { left: -9px; top: -24px; border-left-width: 47px; border-right-width: 47px; border-bottom-width: 30px; }
+  .npo-recipient { bottom: 47px; width: 90px; height: 90px; }
+  .npo-result-card { display: grid; grid-template-columns: 120px minmax(0, 1fr) 230px; grid-template-rows: auto auto auto auto; gap: 3px 15px; max-width: 780px; padding: 12px 18px; text-align: left; }
+  .npo-received-animal { grid-column: 1; grid-row: 1 / 5; width: 110px; height: 110px; align-self: center; }
+  .npo-stamp { grid-column: 2; justify-self: start; font-size: 14px; margin: 0; }
+  .npo-result h2 { grid-column: 2; font-size: 23px; margin: 8px 0 3px; }
+  .npo-result-card > p { grid-column: 2; font-size: 15px; }
+  .npo-received { grid-column: 2; margin: 8px 0; gap: 7px; justify-content: flex-start; }
+  .npo-received > span { padding: 3px 7px; }
+  .npo-received .npo-picture { width: 36px; height: 36px; }
+  .npo-received strong { font-size: 26px; }
+  .npo-result-actions { grid-column: 3; grid-row: 1 / 6; align-self: center; margin: 0; gap: 10px; }
+  .npo-result-actions > div { flex-direction: column; }
+  .npo-result-split { font-size: 18px !important; margin-bottom: 0 !important; }
+  .npo-result-split small { font-size: 13px; }
+  .npo-modal { padding: 10px; }
+  .npo-dialog { width: min(100%, 640px); padding: 10px 22px 12px; }
+  .npo-dialog h2 { margin: 12px 64px 6px; font-size: 23px; }
+  .npo-dialog p { font-size: 15px; margin: 4px 0; }
+  .npo-challenge-choices { margin: 10px 0; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .npo-challenge-choices button { min-height: 104px; padding: 7px 4px; border-radius: 18px; }
+  .npo-challenge-choices strong { font-size: 24px; }
+  .npo-continue { margin-top: 10px; }
+  .npo-full-order { max-height: 40vh; }
+  .npo-demo { height: 103px; margin: 10px 0; }
+  .npo-demo-stock, .npo-demo-box { width: 95px; height: 83px; }
+  .npo-demo .npo-picture { width: 60px; height: 60px; }
+}
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 560px) {
+  .npo-root { gap: 6px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .npo-ten-grid { --npo-gap: 6px; }
+  .npo-type { width: 72px; height: 64px; border-radius: 16px; border-width: 3px !important; gap: 0; padding: 2px; }
+  .npo-type > .npo-picture { width: 36px; height: 36px; font-size: 30px; }
+  .npo-truck-tab { min-height: 64px; border-width: 3px !important; border-radius: 16px; }
+  .npo-truck-tab > .npo-picture { width: 58px; height: 40px; font-size: 34px; }
+  .npo-truck-tab strong { font-size: 28px; }
+  .npo-workspace { gap: 8px; overflow: auto; overscroll-behavior: contain; }
+  .npo-status { font-size: 14px; min-height: 18px; padding: 0 4px 2px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .npo-result-card { grid-template-columns: 90px minmax(0, 1fr) 210px; gap: 3px 10px; }
+  .npo-received-animal { width: 84px; height: 84px; }
+  .npo-result h2 { font-size: 21px; }
+}
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 430px) {
+  /* Phone-height landscape cannot hold two 64px rows plus three control
+     rows; the work area scrolls instead of shrinking the pictures. */
+  .npo-root { grid-template-rows: 64px auto minmax(0, 1fr) auto; gap: 5px; padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .npo-status { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .npo-sound-note { display: none; }
+  .npo-request { padding: 0 10px; box-shadow: none; border-width: 1px; }
+  .npo-route { padding: 0 10px; box-shadow: none; border-width: 1px; }
+  .npo-panel { padding: 5px 10px; box-shadow: none; }
+  .npo-workspace { padding-bottom: 0; }
+}
 @media (max-width: 650px) and (orientation: portrait) {
   .npo-root { padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); grid-template-rows: 48px auto 32px minmax(0, 1fr) auto; gap: 7px; }
   .npo-top { gap: 8px; }
@@ -318,135 +519,46 @@
   .npo-dialog p { font-size: 15px; }
 }
 
-@media (orientation: landscape) and (max-height: 570px) {
-  .npo-root {
-    grid-template-columns: 146px minmax(0,1fr) 112px;
-    grid-template-rows: 44px minmax(0,1fr);
-    grid-template-areas: 'top top top' 'request workspace footer';
-    padding: max(7px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-    gap: 8px 10px;
-  }
-  .npo-top { grid-area: top; gap: 9px; }
-  .npo-icon-button { width: 44px; height: 40px; flex-basis: 44px; border-radius: 12px; font-size: 22px !important; }
-  .npo-brand > span { font-size: 14px; }
-  .npo-brand strong { font-size: 24px; }
-  .npo-age { flex-direction: row; gap: 1px; }
-  .npo-age strong { font-size: 21px; }
-  .npo-age small { font-size: 11px; }
-  .npo-top-tools { gap: 7px; }
-  .npo-request { grid-area: request; flex-direction: column; gap: 3px; padding: 6px 7px 52px; border-radius: 18px; }
-  .npo-friend { width: 100%; flex: 0 0 auto; flex-direction: row; justify-content: center; gap: 6px; font-size: 13px; }
-  .npo-friend > .npo-picture { width: 48px; height: 50px; font-size: 42px; }
-  .npo-order { width: 100%; flex: 0 0 auto; }
-  .npo-order-title { flex-direction: column; gap: 4px; margin-bottom: 6px; }
-  .npo-order-title > span { font-size: 13px; text-align: center; }
-  .npo-range { min-height: 34px; padding: 4px 9px; font-size: 14px !important; border-radius: 10px; }
-  .npo-goals { flex-direction: column; gap: 6px; }
-  .npo-goal { width: 100%; min-width: 0; min-height: 49px; gap: 5px; padding: 3px 6px; border-radius: 12px; justify-content: center; }
-  .npo-goal > .npo-picture { width: 39px; height: 39px; font-size: 33px; }
-  .npo-goal > strong { font-size: 28px; }
+@media (max-width: 650px) and (orientation: portrait) {
+  /* Phone portrait: the touch layer above is scaled to what 360-430px holds. */
+  .npo-root { grid-template-rows: 48px auto 44px minmax(0, 1fr) auto; }
+  .npo-icon-button { width: 46px; height: 46px; flex-basis: 46px; }
+  .npo-age small { font-size: 12px; }
+  .npo-friend { width: 53px; flex-basis: 53px; font-size: 12px; }
+  .npo-order { gap: 3px 6px; }
+  .npo-range { min-height: 48px; min-width: 48px; padding: 5px 8px; font-size: 15px !important; }
+  .npo-range > span { font-size: 13px; }
+  .npo-goal { min-height: 48px; }
   .npo-goal > strong > small { font-size: 12px; }
-  .npo-mini-tens { display: none; }
-  .npo-expand { font-size: 17px; margin: 0; }
-  .npo-route { grid-area: request; align-self: end; width: 140px; justify-content: center; padding-bottom: 9px; gap: 3px; z-index: 1; }
-  .npo-route-label { display: none; }
-  .npo-route-dash { width: 4px; border-top-width: 2px; }
-  .npo-stop { min-width: 36px; width: 36px; height: 36px; padding: 0; border-radius: 10px; justify-content: center; }
-  .npo-stop > .npo-picture { width: 29px; height: 29px; font-size: 25px; }
-  .npo-stop > span:last-child { position: absolute; bottom: 0; right: 1px; font-size: 10px; background: #fff7e6; border-radius: 5px; padding: 0 2px; }
-  .npo-workspace { grid-area: workspace; grid-template-columns: minmax(230px,1fr) minmax(230px,1fr); grid-template-rows: minmax(0,1fr); gap: 9px; padding: 0 0 4px; overflow: auto; overscroll-behavior: contain; }
-  .npo-panel { padding: 5px 7px 3px; border-radius: 17px; box-shadow: 0 3px 0 #e4d9bf; }
-  .npo-panel h2 { font-size: 14px; }
-  .npo-panel-top { min-height: 27px; }
-  .npo-warehouse { grid-template-rows: 36px minmax(0,1fr) 34px; gap: 4px; }
-  .npo-types { gap: 3px; }
-  .npo-type { width: 34px; height: 34px; border-radius: 9px; }
-  .npo-ten-grid { gap: 4px; }
-  .npo-item, .npo-empty-slot { min-height: 42px; max-width: 70px; border-radius: 12px; }
-  .npo-item > .npo-picture { font-size: 35px; max-width: 56px; max-height: 56px; }
-  .npo-order-number { font-size: 10px; left: 2px; }
-  .npo-pager { gap: 5px; min-height: 33px; }
-  .npo-pager button { width: 44px; height: 33px; font-size: 27px !important; border-radius: 10px; }
-  .npo-pager > span { font-size: 11px; min-width: 55px; }
-  .npo-cargo { grid-template-rows: 25px 48px minmax(0,1fr) 33px; gap: 3px; }
-  .npo-reset { height: 27px; width: 40px; font-size: 23px !important; }
-  .npo-trucks { gap: 5px; }
-  .npo-truck-tab { min-width: 96px; min-height: 46px; gap: 3px; padding: 2px 5px; border-radius: 11px; }
-  .npo-truck-tab > .npo-picture { width: 53px; height: 36px; font-size: 32px; }
-  .npo-truck-tab small { font-size: 9px; }
-  .npo-truck-tab strong { font-size: 26px; }
-  .npo-cargo-body { gap: 5px; }
-  .npo-bundle { min-height: 45px; padding: 3px 10px 3px 4px; gap: 3px; }
-  .npo-bundle-pictures { grid-template-columns: repeat(5,15px); grid-template-rows: repeat(2,15px); }
-  .npo-bundle-pictures > .npo-picture { width: 15px; height: 15px; font-size: 12px; }
-  .npo-bundle strong { font-size: 23px; }
-  .npo-cargo-bottom { gap: 3px; }
-  .npo-equation { font-size: 11px; }
-  .npo-footer { grid-area: footer; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-  .npo-status { font-size: 13px; min-height: 54px; line-height: 1.4; text-align: left; padding: 3px 1px; }
-  .npo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100%; }
-  .npo-tool-button { min-height: 57px; border-radius: 13px; }
-  .npo-tool-button b { font-size: 26px; }
+  .npo-stop { width: 46px; min-width: 46px; height: 42px; border-width: 3px !important; border-radius: 12px; }
+  .npo-stop > .npo-picture { width: 30px; height: 30px; font-size: 24px; }
+  .npo-stop > span:last-child { right: -5px; bottom: -5px; min-width: 20px; height: 20px; font-size: 12px; line-height: 16px; padding: 0 3px; }
+  .npo-panel { gap: 5px; }
+  .npo-warehouse, .npo-cargo { grid-template-rows: auto minmax(0, 1fr); }
+  .npo-types { gap: 6px; }
+  .npo-type { width: 48px; height: 44px; border-width: 3px !important; border-radius: 12px; }
+  .npo-type > .npo-picture { width: 32px; height: 32px; font-size: 26px; }
+  .npo-type-name { display: none; }
+  .npo-type.active::after { width: 18px; height: 18px; right: -6px; top: -6px; font: 11px/14px system-ui, sans-serif; }
+  .npo-ten-grid { --npo-gap: 5px; }
+  .npo-pager button { width: 48px; height: 44px; flex-basis: 48px; border-radius: 12px; font-size: 26px !important; }
+  .npo-pager > span { font-size: 12px; }
+  .npo-reset { width: 48px; height: 44px; border-radius: 12px; font-size: 24px !important; }
+  .npo-truck-tab { min-height: 48px; min-width: 104px; border-width: 3px !important; border-radius: 14px; }
+  .npo-truck-tab small { font-size: 11px; }
+  .npo-bundle { min-height: 48px; }
+  .npo-status { font-size: 13px; min-height: 20px; }
+  .npo-tool-button { flex-basis: 56px; min-height: 56px; border-radius: 15px; }
   .npo-tool-button span { font-size: 11px; }
-  .npo-group-button em { font-size: 14px; }
-  .npo-group-button b { font-size: 22px; }
-  .npo-actions > .npo-tool-button:nth-child(3) { grid-column: 1 / -1; flex-direction: row; min-height: 44px; gap: 7px; }
-  .npo-deliver-button { grid-column: 1 / -1; min-height: 65px; padding: 7px; gap: 4px; border-radius: 14px; }
-  .npo-deliver-button > span { display: none; }
-  .npo-deliver-button > strong { font-size: 18px; white-space: normal; }
-  .npo-deliver-button > b { font-size: 17px; }
-  .npo-sound-note { font-size: 10px; text-align: left; }
-  .npo-delivery, .npo-result { inset: 55px 8px 8px; padding: 9px 20px; border-radius: 18px; }
-  .npo-delivery { justify-content: flex-start; }
-  .npo-delivery h2 { font-size: 25px; }
-  .npo-delivery-scene { height: 195px; width: 560px; margin: 0 auto; flex: 1; min-height: 155px; }
-  .npo-delivery-road { bottom: 15px; height: 35px; }
-  .npo-delivery-road::after { top: 13px; }
-  .npo-moving-truck { --npo-travel: 350px; bottom: 32px; width: 134px; height: 75px; }
-  .npo-shipment { bottom: 64px; width: 110px; padding: 3px; }
-  .npo-shipment .npo-picture { width: 23px; height: 23px; }
-  .npo-post-building { bottom: 47px; width: 75px; height: 85px; }
-  .npo-post-building::before { left: -9px; top: -24px; border-left-width: 47px; border-right-width: 47px; border-bottom-width: 30px; }
-  .npo-recipient { bottom: 47px; width: 90px; height: 90px; }
-  .npo-delivery > .npo-soft-button { min-height: 40px; font-size: 15px !important; }
-  .npo-result-card { display: grid; grid-template-columns: 130px 1fr 225px; grid-template-rows: auto auto auto auto; gap: 3px 15px; max-width: 740px; padding: 12px 18px; text-align: left; }
-  .npo-received-animal { grid-column: 1; grid-row: 1 / 5; width: 116px; height: 116px; align-self: center; }
-  .npo-stamp { grid-column: 2; justify-self: start; font-size: 13px; margin: 0; }
-  .npo-result h2 { grid-column: 2; font-size: 23px; margin: 8px 0 3px; }
-  .npo-result-card > p { grid-column: 2; font-size: 14px; }
-  .npo-received { grid-column: 2; margin: 8px 0; gap: 7px; justify-content: flex-start; }
-  .npo-received > span { padding: 3px 7px; }
-  .npo-received .npo-picture { width: 36px; height: 36px; }
-  .npo-received strong { font-size: 26px; }
-  .npo-result-actions { grid-column: 3; grid-row: 1 / 6; align-self: center; margin: 0; gap: 9px; }
-  .npo-result-actions > .npo-deliver-button { min-height: 56px; }
-  .npo-result-actions > div { flex-direction: column; }
-  .npo-result-actions > div > button { min-height: 42px; font-size: 15px !important; }
-  .npo-result-split { font-size: 18px !important; margin-bottom: 0 !important; }
-  .npo-result-split small { font-size: 12px; }
-  .npo-modal { padding: 12px; }
-  .npo-dialog { padding: 10px 24px 12px; }
-  .npo-dialog h2 { margin: 10px 25px 6px; font-size: 23px; }
-  .npo-challenge-choices { margin: 10px 0; grid-template-columns: repeat(4,1fr); gap: 8px; }
-  .npo-challenge-choices button { min-height: 90px; padding: 7px 4px; border-radius: 16px; }
-  .npo-challenge-choices strong { font-size: 23px; }
-  .npo-dialog p { font-size: 14px; margin: 5px 0; }
-  .npo-continue { min-height: 44px; margin-top: 10px; font-size: 17px !important; padding: 8px; }
-  .npo-full-order { max-height: 43vh; }
-  .npo-demo { height: 103px; margin: 10px 0; }
-  .npo-demo-stock, .npo-demo-box { width: 95px; height: 83px; }
-  .npo-demo .npo-picture { width: 60px; height: 60px; }
-  .npo-dialog > .npo-soft-button { min-height: 39px; padding: 7px 14px; font-size: 15px !important; }
-}
-
-@media (orientation: landscape) and (max-width: 740px) {
-  .npo-root { grid-template-columns: 128px minmax(0,1fr) 94px; gap: 7px; padding-left: max(7px,env(safe-area-inset-left)); padding-right: max(7px,env(safe-area-inset-right)); }
-  .npo-route { width: 122px; }
-  .npo-result-card { grid-template-columns: 80px 1fr 165px; gap: 3px 9px; }
-  .npo-received-animal { width: 76px; height: 76px; }
-  .npo-result h2 { font-size: 20px; }
-  .npo-delivery-scene { max-width: 95%; }
-  .npo-moving-truck { --npo-travel: 245px; }
+  .npo-group-button { flex-basis: 66px; }
+  .npo-deliver-button { min-height: 56px; }
+  .npo-deliver-button > strong { font-size: 19px; }
+  .npo-delivery, .npo-result { inset: 64px 7px 8px; }
+  .npo-soft-button { min-height: 52px; padding: 8px 12px; font-size: 16px !important; }
+  .npo-result-actions > div > button { font-size: 14px !important; padding: 8px 6px; }
+  .npo-dialog-close { width: 52px; height: 52px; }
+  .npo-dialog h2 { margin: 12px 50px 8px; }
+  .npo-continue { min-height: 56px; font-size: 19px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .npo-root *, .npo-root *::before, .npo-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sihyeon-play-os-v1.15.0-creator-language-life-care';
+const CACHE_NAME = 'sihyeon-play-os-v1.17.0-tablet-touch-three-new-games';
 
 const ASSETS = [
   './js/games/neighborhood-story-model.js',
@@ -65,6 +65,14 @@ const ASSETS = [
   './games/number-kingdom-3d.html',
   './js/games/number-world-save.js',
   './games/hangul-playmat-3d.html',
+  './games/block-world.html',
+  './games/combine-world-3d.html',
+  './games/rescue-dispatch.html',
+  './assets/games/block-world/card.svg',
+  './assets/games/combine-world-3d/card.svg',
+  './assets/games/rescue-dispatch/card.svg',
+  './assets/vehicles/rescue/ambulance.png',
+  './assets/vehicles/rescue/rescue_helicopter.png',
   './js/zones/voice-zone.js',
   './js/zones/karaoke-zone.js',
 

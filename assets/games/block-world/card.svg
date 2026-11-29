@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480" role="img" aria-label="블록으로 만든 집과 탑, 기차가 있는 블록 월드">
+<defs>
+<g id="s"><rect x="-11" y="-9" width="22" height="11" rx="4"/></g>
+<g id="b2"><use xlink:href="#s" x="20"/><use xlink:href="#s" x="60"/><rect width="80" height="44" rx="7"/><rect x="6" y="6" width="68" height="7" rx="3.5" fill="#fff" opacity=".28"/></g>
+<g id="b1"><use xlink:href="#s" x="20"/><rect width="40" height="44" rx="7"/><rect x="6" y="6" width="28" height="7" rx="3.5" fill="#fff" opacity=".28"/></g>
+</defs>
+<rect width="640" height="480" rx="36" fill="#e3f1f6"/>
+<circle cx="548" cy="86" r="40" fill="#f3d27a"/>
+<g fill="#fffaf0"><path d="M92 96a26 26 0 0 1 45-18 29 29 0 0 1 52 17 18 18 0 0 1 0 36H94a17 17 0 0 1-2-35Z"/><path d="M356 70a19 19 0 0 1 33-13 21 21 0 0 1 38 12 13 13 0 0 1 0 26h-70a12 12 0 0 1-1-25Z"/></g>
+<path d="M0 300Q150 214 320 286T640 262V480H0Z" fill="#c9e2c3"/>
+<!-- 바닥판 -->
+<g fill="#8fc48d"><use xlink:href="#s" x="62" y="364"/><use xlink:href="#s" x="126" y="364"/><use xlink:href="#s" x="190" y="364"/><use xlink:href="#s" x="254" y="364"/><use xlink:href="#s" x="318" y="364"/><use xlink:href="#s" x="382" y="364"/><use xlink:href="#s" x="446" y="364"/><use xlink:href="#s" x="510" y="364"/><use xlink:href="#s" x="574" y="364"/></g>
+<path d="M0 366h640v78a36 36 0 0 1-36 36H36A36 36 0 0 1 0 444Z" fill="#7fb87f"/>
+<path d="M0 366h640v14H0Z" fill="#9bcf98"/>
+<g fill="#6da870"><use xlink:href="#s" x="94" y="428"/><use xlink:href="#s" x="222" y="428"/><use xlink:href="#s" x="350" y="428"/><use xlink:href="#s" x="478" y="428"/><use xlink:href="#s" x="586" y="428"/></g>
+<!-- 블록 집 -->
+<g transform="translate(214 322)"><g fill="#e8695b"><use xlink:href="#b2"/><use xlink:href="#b2" x="80"/><use xlink:href="#b2" x="160"/></g></g>
+<g transform="translate(214 278)"><use xlink:href="#b2" fill="#f2c14e"/><use xlink:href="#b2" x="160" fill="#f2c14e"/><rect x="84" y="2" width="72" height="86" rx="10" fill="#5f8fc9"/><rect x="94" y="12" width="52" height="34" rx="6" fill="#d9eefb"/><circle cx="142" cy="60" r="5" fill="#f6e3a1"/></g>
+<g transform="translate(214 234)"><g fill="#e8695b"><use xlink:href="#b2"/><use xlink:href="#b2" x="80"/><use xlink:href="#b2" x="160"/></g><rect x="20" y="10" width="40" height="26" rx="6" fill="#d9eefb"/><rect x="180" y="10" width="40" height="26" rx="6" fill="#d9eefb"/></g>
+<g transform="translate(254 190)" fill="#5f8fc9"><use xlink:href="#b2"/><use xlink:href="#b2" x="80"/></g>
+<g transform="translate(294 146)" fill="#5f8fc9"><use xlink:href="#b2"/></g>
+<!-- 블록 탑 -->
+<g transform="translate(64 322)"><use xlink:href="#b2" fill="#f2c14e"/></g>
+<g transform="translate(64 278)"><use xlink:href="#b2" fill="#63b6a5"/></g>
+<g transform="translate(84 234)"><use xlink:href="#b1" fill="#e8695b"/></g>
+<g transform="translate(84 190)"><use xlink:href="#b1" fill="#b48ad6"/></g>
+<!-- 블록 나무 -->
+<g transform="translate(520 322)"><use xlink:href="#b1" fill="#b98558"/></g>
+<g transform="translate(500 278)"><use xlink:href="#b2" fill="#5fae6b"/></g>
+<g transform="translate(520 234)"><use xlink:href="#b1" fill="#7cc47f"/></g>
+<!-- 내려오는 블록 -->
+<g transform="translate(408 98) rotate(-10)"><use xlink:href="#b2" fill="#f08a4b"/></g>
+<g fill="#f3d27a"><path d="m392 150 5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/><path d="m508 132 4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/></g>
+<!-- 블록 기차 -->
+<g transform="translate(408 392)"><rect x="-6" y="52" width="196" height="8" rx="4" fill="#5d7f62"/><g fill="#5f8fc9"><use xlink:href="#b2"/></g><g transform="translate(88 0)" fill="#e8695b"><use xlink:href="#b2"/></g><rect x="12" y="-26" width="34" height="30" rx="6" fill="#f2c14e"/><rect x="106" y="10" width="44" height="22" rx="5" fill="#d9eefb"/><g fill="#3f5560"><circle cx="20" cy="46" r="13"/><circle cx="62" cy="46" r="13"/><circle cx="108" cy="46" r="13"/><circle cx="150" cy="46" r="13"/></g><g fill="#f6e3a1"><circle cx="20" cy="46" r="5"/><circle cx="62" cy="46" r="5"/><circle cx="108" cy="46" r="5"/><circle cx="150" cy="46" r="5"/></g></g>
+</svg>

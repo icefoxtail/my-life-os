@@ -72,20 +72,62 @@
   let selectedVehicleCategory = 'all';
   let selectedCardCount = 8;
 
+  // name = short word under the picture, image = one real vehicle of that kind.
   const VEHICLE_CATEGORIES = [
-    { id: 'all', label: '🚗전체' },
-    { id: 'fire', label: '🚒소방' },
-    { id: 'police', label: '🚓경찰' },
-    { id: 'rescue', label: '🚑구조' },
-    { id: 'construction', label: '🏗️공사' },
-    { id: 'transport', label: '🚌교통' },
-    { id: 'airport', label: '✈️공항' },
-    { id: 'farm', label: '🚜농장' },
-    { id: 'port', label: '⚓항구' },
-    { id: 'road_service', label: '🛣️도로' },
-    { id: 'military_special', label: '🛡️특수' },
-    { id: 'town', label: '🏘️동네' },
+    { id: 'all', label: '🚗전체', name: '전체', image: 'assets/vehicles/transport/car.png' },
+    { id: 'fire', label: '🚒소방', name: '소방', image: 'assets/vehicles/fire/pump_engine.png' },
+    { id: 'police', label: '🚓경찰', name: '경찰', image: 'assets/vehicles/police/korean_police_car.png' },
+    { id: 'rescue', label: '🚑구조', name: '구조', image: 'assets/vehicles/rescue/ambulance.png' },
+    { id: 'construction', label: '🏗️공사', name: '공사', image: 'assets/vehicles/construction/excavator.png' },
+    { id: 'transport', label: '🚌교통', name: '교통', image: 'assets/vehicles/transport/bus.png' },
+    { id: 'airport', label: '✈️공항', name: '공항', art: '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M8 54c0-8 10-12 26-12h34c12 0 20 5 20 12s-8 12-20 12H34C18 66 8 62 8 54z" fill="#fff" stroke="#17324a" stroke-width="5" stroke-linejoin="round"/><path d="M40 44L28 18h12l22 26z" fill="#4d96ff" stroke="#17324a" stroke-width="5" stroke-linejoin="round"/><path d="M42 62L32 86h11l21-24z" fill="#4d96ff" stroke="#17324a" stroke-width="5" stroke-linejoin="round"/><path d="M12 46L6 28h10l10 16z" fill="#ff6b5e" stroke="#17324a" stroke-width="5" stroke-linejoin="round"/><path d="M70 49h9" stroke="#17324a" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="54" r="3" fill="#17324a"/><circle cx="55" cy="54" r="3" fill="#17324a"/></svg>' },
+    { id: 'farm', label: '🚜농장', name: '농장', image: 'assets/vehicles/farm/tractor.webp' },
+    { id: 'port', label: '⚓항구', name: '항구', image: 'assets/vehicles/port/tugboat.webp' },
+    { id: 'road_service', label: '🛣️도로', name: '도로', image: 'assets/vehicles/road_service/road_repair_truck.webp' },
+    { id: 'military_special', label: '🛡️특수', name: '특수', image: 'assets/vehicles/military_special/military_truck.webp' },
+    { id: 'town', label: '🏘️동네', name: '동네', image: 'assets/vehicles/town/school_van.webp' },
   ];
+
+  // Bold pictograms for the theme buttons that have no photo-like asset.
+  const THEME_PICKS = {
+    '🚗탈것': { name: '탈것', art: '<img src="./assets/vehicles/transport/car.png" alt="" draggable="false">' },
+    '🍎과일': { name: '과일', art: '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M48 30c-9-8-30-6-32 16-2 20 12 38 22 38 5 0 6-3 10-3s5 3 10 3c10 0 24-18 22-38-2-22-23-24-32-16z" fill="#f0453a" stroke="#8f1d17" stroke-width="5" stroke-linejoin="round"/><path d="M48 30c0-8 2-14 7-19" fill="none" stroke="#7a4a1c" stroke-width="6" stroke-linecap="round"/><path d="M54 21c5-10 16-12 24-9-2 10-12 15-24 9z" fill="#57c244" stroke="#2c7a22" stroke-width="4" stroke-linejoin="round"/><ellipse cx="32" cy="48" rx="6" ry="10" fill="#fff" opacity=".45" transform="rotate(18 32 48)"/></svg>' },
+    '🍕음식': { name: '음식', art: '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M10 26c24-14 52-14 76 0L48 88z" fill="#ffd45a" stroke="#a8641a" stroke-width="5" stroke-linejoin="round"/><path d="M10 26c24-14 52-14 76 0" fill="none" stroke="#d98a2b" stroke-width="12" stroke-linecap="round"/><circle cx="38" cy="40" r="8" fill="#e5412f"/><circle cx="60" cy="44" r="8" fill="#e5412f"/><circle cx="48" cy="62" r="7" fill="#e5412f"/><circle cx="50" cy="32" r="3.5" fill="#3f8f35"/><circle cx="42" cy="54" r="3.5" fill="#3f8f35"/></svg>' },
+    '🐶동물': { name: '동물', art: '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M20 20c-12 4-14 26-8 40 6 6 14 0 16-10z" fill="#8a5a2f" stroke="#4d2f14" stroke-width="5" stroke-linejoin="round"/><path d="M76 20c12 4 14 26 8 40-6 6-14 0-16-10z" fill="#8a5a2f" stroke="#4d2f14" stroke-width="5" stroke-linejoin="round"/><ellipse cx="48" cy="50" rx="30" ry="32" fill="#e8b876" stroke="#4d2f14" stroke-width="5"/><ellipse cx="48" cy="62" rx="15" ry="12" fill="#fff4dc"/><circle cx="36" cy="44" r="5.5" fill="#2b1a0c"/><circle cx="60" cy="44" r="5.5" fill="#2b1a0c"/><ellipse cx="48" cy="56" rx="6.5" ry="5" fill="#2b1a0c"/><path d="M48 61v5m0 0c-3 4-8 4-10 1m10-1c3 4 8 4 10 1" fill="none" stroke="#2b1a0c" stroke-width="3.5" stroke-linecap="round"/></svg>' },
+  };
+
+  function getLevelArt(count) {
+    const rows = count / 4;
+    const cardW = 15, gap = 6;
+    const cardH = rows === 2 ? 24 : rows === 3 ? 18 : 14;
+    const totalH = rows * cardH + (rows - 1) * gap;
+    const top = (96 - totalH) / 2;
+    const left = (96 - (4 * cardW + 3 * gap)) / 2;
+    const colors = ['#ff8a3d', '#4d96ff', '#57c244', '#ff6fae'];
+    let rects = '';
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        rects += `<rect x="${left + c * (cardW + gap)}" y="${top + r * (cardH + gap)}" width="${cardW}" height="${cardH}" rx="4" fill="${colors[(r + c) % 4]}" stroke="#17324a" stroke-width="2.5"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 96 96" aria-hidden="true">${rects}</svg>`;
+  }
+
+  function getVehicleCategory(id) {
+    return VEHICLE_CATEGORIES.find((cat) => cat.id === id) || VEHICLE_CATEGORIES[0];
+  }
+
+  function getVehicleCategoryArt(cat) {
+    return cat.art || `<img src="./${cat.image}" alt="" draggable="false">`;
+  }
+
+  // Fit each picker photo to its measured visible box so small vehicles fill the button.
+  function fitPickerImages(root) {
+    root?.querySelectorAll?.('.memory-pick-art img').forEach((img) => {
+      window.SihyeonVehicleDisplay?.apply(img);
+      img.addEventListener('error', () => { window.SihyeonVehicleDisplay?.reset(img); });
+    });
+  }
 
   const VEHICLE_ROLE_FALLBACKS = {
     fire: '불이 난 곳에 달려가서 불을 꺼요',
@@ -102,7 +144,14 @@
   };
 
   const HINT_COLORS = ['red', 'yellow', 'blue', 'green', 'purple', 'pink'];
-  const PREVIEW_MS = 1800;
+  // A four-year-old needs time to look at every open card: about 6 / 9 / 12
+  // seconds for 8 / 12 / 16 cards, shown by one calm emptying bar.
+  const PREVIEW_MS_BY_COUNT = { 8: 6000, 12: 9000, 16: 12000 };
+  const MISMATCH_VISIBLE_MS = 1600;
+
+  function getPreviewMs() {
+    return PREVIEW_MS_BY_COUNT[selectedCardCount] || 6000;
+  }
   const ROLE_VOICE_TIMEOUT_MS = 15000;
 
   const state = {
@@ -137,7 +186,7 @@
   };
 
   function isLandscapeMode() {
-    return window.innerWidth > window.innerHeight && window.innerWidth >= 768;
+    return window.innerWidth > window.innerHeight && window.innerWidth >= 600;
   }
 
   function getLayoutMode() {
@@ -205,48 +254,48 @@
 
       .memory-game-container.memory-landscape {
         display: grid;
-        grid-template-columns: minmax(250px, 0.74fr) minmax(420px, 1.26fr);
-        grid-template-rows: 1fr;
-        gap: clamp(12px, 1.8vw, 22px);
-        padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+        grid-template-columns: clamp(320px, 36vw, 460px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: clamp(10px, 1.6vw, 20px);
+        padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       }
 
       .memory-land-left {
         min-height: 0;
         min-width: 0;
         display: grid;
-        grid-template-rows: auto 1fr;
-        gap: 14px;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
       }
 
+      /* Compact header: the 68px back button of the game shell floats over its left end. */
       .memory-land-title-card {
-        border: 6px solid #fff;
-        border-radius: 32px;
-        background: rgba(255,255,255,0.82);
-        box-shadow: 0 12px 28px rgba(0,0,0,0.13);
-        padding: 16px;
-        text-align: center;
-        display: grid;
-        gap: 7px;
+        min-height: 68px;
+        padding: 4px 12px 4px 80px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 0;
+        background: transparent;
       }
 
       .memory-land-title-emoji {
-        font-size: clamp(46px, 6vw, 76px);
+        font-size: clamp(30px, 3.4vw, 44px);
         line-height: 1;
+        white-space: nowrap;
       }
 
       .memory-land-title {
-        font-size: clamp(22px, 2.5vw, 34px);
+        font-size: clamp(22px, 2.5vw, 32px);
         font-weight: 900;
         line-height: 1.08;
-        color: #17324a;
+        color: #fff;
+        text-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        white-space: nowrap;
       }
 
       .memory-land-sub {
-        font-size: clamp(14px, 1.35vw, 18px);
-        font-weight: 900;
-        color: #0d47a1;
-        line-height: 1.32;
+        display: none;
       }
 
       .memory-land-main {
@@ -255,182 +304,156 @@
         display: grid;
       }
 
+      /* Picker = one grid of square picture buttons (picture first, name under). */
       .memory-control-panel {
         flex-shrink: 0;
+        width: 100%;
+        max-width: 500px;
+        margin: 0 auto;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-          "levels picker"
-          "cats picker";
-        gap: 6px 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
         padding: 0;
-        align-items: center;
+        align-content: start;
       }
 
       .memory-landscape .memory-control-panel {
-        height: 100%;
+        max-width: none;
         min-height: 0;
-        grid-template-columns: 1fr;
-        grid-template-areas:
-          "levels"
-          "cats"
-          "picker";
-        grid-template-rows: auto 1fr auto;
-        align-items: stretch;
-        gap: 12px;
-        border: 6px solid #fff;
-        border-radius: 32px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border: 4px solid #fff;
+        border-radius: 28px;
         background: rgba(255,255,255,0.72);
         box-shadow: 0 12px 28px rgba(0,0,0,0.13);
-        padding: 14px;
-        overflow: hidden;
-      }
-
-      .memory-level-row {
-        grid-area: levels;
-      }
-
-      .memory-main-cat-row {
-        grid-area: cats;
-      }
-
-      .memory-category-picker-btn {
-        grid-area: picker;
-        align-self: stretch;
-        min-width: 92px;
-        min-height: 100%;
-        padding: 0 12px;
-        border-radius: 22px;
-        border: 4px solid #fff;
-        background: linear-gradient(180deg,#ffffff 0%,#b8edff 100%);
-        box-shadow: 0 5px 0 rgba(13,71,161,0.22);
-        color: #0d47a1;
-        font-family: inherit;
-        font-size: clamp(13px, 3.5vw, 17px);
-        font-weight: 900;
-        line-height: 1.15;
-        cursor: pointer;
-        touch-action: manipulation;
-        display: grid;
-        place-items: center;
-        text-align: center;
-      }
-
-      .memory-landscape .memory-category-picker-btn {
-        min-width: 0;
-        min-height: 58px;
-        font-size: clamp(15px, 1.55vw, 20px);
-      }
-
-      .memory-category-picker-btn:active {
-        transform: translateY(3px);
-        box-shadow: 0 2px 0 rgba(13,71,161,0.2);
-      }
-
-      .memory-filter-row {
-        width: 100%;
-        display: flex;
-        gap: 7px;
-        overflow-x: auto;
-        scrollbar-width: none;
-        padding: 0 2px 4px;
-        align-items: center;
-        flex-shrink: 0;
-      }
-
-      .memory-landscape .memory-filter-row {
-        flex-direction: column;
-        align-items: stretch;
+        padding: 10px;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 0 2px 4px;
+        scrollbar-width: none;
+        align-self: start;
+        max-height: 100%;
       }
 
-      .memory-landscape .memory-level-row {
-        flex-direction: row;
-        overflow-x: auto;
-        overflow-y: hidden;
-      }
-
-      .memory-filter-row::-webkit-scrollbar {
+      .memory-control-panel::-webkit-scrollbar {
         display: none;
       }
 
+      .memory-filter-row {
+        display: contents;
+      }
+
+      .memory-level-chip { order: 1; }
+      .memory-category-picker-btn { order: 2; }
+      .memory-cat-chip { order: 3; }
+      .memory-landscape .memory-category-picker-btn { order: 4; grid-column: span 2; }
+
       .memory-cat-chip,
       .memory-level-chip,
-      .memory-vehicle-cat-chip {
-        flex-shrink: 0;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.86);
-        border: 3px solid #fff;
-        box-shadow: 0 4px 0 rgba(0,0,0,0.14);
+      .memory-vehicle-cat-chip,
+      .memory-category-picker-btn {
+        position: relative;
+        min-width: 0;
+        min-height: 88px;
+        aspect-ratio: 1 / 1;
+        padding: 6px 4px 7px;
+        border-radius: 22px;
+        background: #fff;
+        border: 4px solid #fff;
+        box-shadow: 0 5px 0 rgba(0,0,0,0.16);
         font-weight: 900;
         cursor: pointer;
-        white-space: nowrap;
         touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
         color: #17324a;
         font-family: inherit;
         line-height: 1;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        justify-items: center;
+        align-items: center;
+        gap: 3px;
+        overflow: hidden;
+      }
+
+      .memory-landscape .memory-category-picker-btn {
+        aspect-ratio: auto;
+        height: 100%;
+        grid-template-rows: none;
+        grid-template-columns: minmax(0, 0.8fr) auto;
+        gap: 8px;
+        padding: 6px 12px;
+      }
+
+      .memory-pick-art {
+        position: relative;
+        align-self: stretch;
+        justify-self: stretch;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .memory-pick-art > img,
+      .memory-pick-art > svg {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-width: 110px;
+        max-height: 110px;
+        object-fit: contain;
+      }
+
+      .memory-pick-label {
+        max-width: 100%;
+        font-size: clamp(16px, 1.7vw, 20px);
+        line-height: 1.1;
+        white-space: nowrap;
+        pointer-events: none;
       }
 
       .memory-cat-chip:active,
       .memory-level-chip:active,
-      .memory-vehicle-cat-chip:active {
+      .memory-vehicle-cat-chip:active,
+      .memory-category-picker-btn:active {
         transform: translateY(3px);
-        box-shadow: 0 1px 0 rgba(0,0,0,0.14);
+        box-shadow: 0 2px 0 rgba(0,0,0,0.16);
       }
 
       .memory-level-chip {
-        min-height: 38px;
-        padding: 0 16px;
-        font-size: clamp(15px, 3.8vw, 18px);
-        border-color: #ffd700;
         background: #fffdf0;
-        color: #b8860b;
+        border-color: #ffd54a;
+        color: #8a6200;
       }
 
-      .memory-landscape .memory-level-chip {
-        min-height: 44px;
-        padding: 0 14px;
-        font-size: clamp(14px, 1.35vw, 18px);
-      }
-
-      .memory-level-chip.active {
-        background: linear-gradient(180deg,#ffb74d 0%,#ff9800 100%);
-        color: #fff;
-        border-color: #fff;
-        box-shadow: 0 4px 0 rgba(230,81,0,0.3);
-      }
-
-      .memory-cat-chip {
-        min-height: 40px;
-        padding: 0 15px;
-        font-size: clamp(15px, 3.8vw, 18px);
-      }
-
-      .memory-landscape .memory-cat-chip {
-        width: 100%;
-        min-height: 46px;
-        font-size: clamp(15px, 1.45vw, 19px);
-      }
-
-      .memory-cat-chip.active {
-        background: linear-gradient(180deg,#fff 0%,#ffe577 100%);
-        box-shadow: 0 4px 0 rgba(200,140,0,0.25);
-      }
-
-      .memory-vehicle-cat-chip {
-        min-height: 52px;
-        padding: 0 14px;
-        border-radius: 18px;
-        font-size: clamp(15px, 4vw, 20px);
-        background: rgba(255,255,255,0.88);
-      }
-
-      .memory-vehicle-cat-chip.active {
-        background: linear-gradient(180deg,#e8f5ff 0%,#a7e4ff 100%);
+      .memory-category-picker-btn {
+        background: linear-gradient(180deg,#ffffff 0%,#b8edff 100%);
+        border-color: #7cc8f5;
         color: #0d47a1;
-        box-shadow: 0 4px 0 rgba(13,71,161,0.22);
+      }
+
+      .memory-level-chip.active,
+      .memory-cat-chip.active,
+      .memory-vehicle-cat-chip.active {
+        background: linear-gradient(180deg,#fff7c9 0%,#ffd84d 100%);
+        border-color: #ff8a00;
+        color: #17324a;
+        box-shadow: 0 5px 0 rgba(230,81,0,0.32), 0 0 0 3px rgba(255,138,0,0.28);
+      }
+
+      .memory-level-chip.active::after,
+      .memory-cat-chip.active::after,
+      .memory-vehicle-cat-chip.active::after {
+        content: '';
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #ff8a00 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat;
       }
 
       .memory-board {
@@ -717,14 +740,53 @@
         animation: speechPop 0.22s ease-out;
       }
 
+      /* Landscape: speak from the left column so no card is ever covered. */
       .memory-landscape .memory-speech-banner {
-        bottom: max(18px, env(safe-area-inset-bottom));
-        width: min(58vw, 620px);
+        left: max(12px, env(safe-area-inset-left));
+        bottom: max(12px, env(safe-area-inset-bottom));
+        width: clamp(320px, 36vw, 460px);
+        transform: none;
+        animation: memorySpeechPopLeft 0.22s ease-out;
+        font-size: clamp(20px, 2.3vw, 28px);
+      }
+
+      @keyframes memorySpeechPopLeft {
+        from { opacity: 0; transform: translateY(12px) scale(0.94); }
+        to { opacity: 1; transform: none; }
       }
 
       .memory-speech-banner.preview {
         background: linear-gradient(180deg,#ffffff 0%,#c9f7ff 100%);
         color: #0d47a1;
+        overflow: hidden;
+        padding-bottom: 20px;
+      }
+
+      /* Calm countdown: one bar that empties once while the cards stay open. */
+      .memory-speech-banner.preview::before,
+      .memory-speech-banner.preview::after {
+        content: '';
+        position: absolute;
+        left: 22px;
+        right: 22px;
+        bottom: 7px;
+        height: 8px;
+        border-radius: 999px;
+      }
+
+      .memory-speech-banner.preview::before {
+        background: rgba(13,71,161,0.16);
+      }
+
+      .memory-speech-banner.preview::after {
+        background: #2f9bff;
+        transform-origin: left center;
+        animation: memoryPreviewCountdown var(--memory-preview-ms, 6000ms) linear forwards;
+      }
+
+      @keyframes memoryPreviewCountdown {
+        from { transform: scaleX(1); }
+        to { transform: scaleX(0); }
       }
 
       @keyframes speechPop {
@@ -781,7 +843,8 @@
       }
 
       .memory-game-btn {
-        min-height: 52px;
+        min-height: 72px;
+        white-space: nowrap;
         padding: 8px 13px;
         border-radius: 999px;
         background: linear-gradient(180deg,#fff 0%,#ffe577 100%);
@@ -789,7 +852,7 @@
         box-shadow: 0 6px 0 rgba(0,0,0,0.16);
         color: #17324a;
         font: inherit;
-        font-size: 18px;
+        font-size: 20px;
         font-weight: 900;
         cursor: pointer;
       }
@@ -816,8 +879,9 @@
 
       .memory-category-sheet-box {
         width: 100%;
-        max-height: min(72vh, 520px);
-        padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+        max-height: 88vh;
+        grid-template-rows: auto minmax(0, 1fr);
+        padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
         border-radius: 28px 28px 0 0;
         border: 6px solid #fff;
         border-bottom: 0;
@@ -834,8 +898,8 @@
       }
 
       .memory-landscape .memory-category-sheet-box {
-        width: min(640px, 74vw);
-        max-height: min(82vh, 620px);
+        width: min(900px, 94vw);
+        max-height: 94vh;
         border-radius: 30px;
         border-bottom: 6px solid #fff;
       }
@@ -860,15 +924,16 @@
       }
 
       .memory-category-sheet-close {
-        width: 48px;
-        height: 48px;
+        flex: 0 0 auto;
+        width: 68px;
+        height: 68px;
         border-radius: 999px;
         border: 4px solid #fff;
         background: linear-gradient(180deg,#fff 0%,#ffe577 100%);
         box-shadow: 0 5px 0 rgba(0,0,0,0.16);
         color: #17324a;
         font-family: inherit;
-        font-size: 22px;
+        font-size: 30px;
         font-weight: 900;
         cursor: pointer;
       }
@@ -880,10 +945,14 @@
 
       .memory-category-sheet-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
         gap: 10px;
         overflow-y: auto;
-        padding: 2px 2px 6px;
+        padding: 4px 4px 8px;
+      }
+
+      .memory-landscape .memory-category-sheet-grid {
+        grid-template-columns: repeat(6, minmax(88px, 1fr));
       }
 
       .memory-loading,
@@ -901,34 +970,7 @@
       @media (max-width: 620px) {
         .memory-game-container {
           padding: 7px 8px 10px;
-          gap: 6px;
-        }
-
-        .memory-control-panel {
-          gap: 4px 6px;
-          grid-template-columns: minmax(0, 1fr) 82px;
-        }
-
-        .memory-filter-row {
-          gap: 6px;
-          padding-bottom: 3px;
-        }
-
-        .memory-level-chip {
-          min-height: 36px;
-          padding: 0 14px;
-        }
-
-        .memory-cat-chip {
-          min-height: 38px;
-          padding: 0 13px;
-        }
-
-        .memory-category-picker-btn {
-          min-width: 82px;
-          padding: 0 8px;
-          border-radius: 18px;
-          border-width: 3px;
+          gap: 8px;
         }
 
         .memory-board {
@@ -948,66 +990,17 @@
         }
 
         .memory-category-sheet-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 9px;
-        }
-
-        .memory-vehicle-cat-chip {
-          min-height: 50px;
-          font-size: 16px;
-          padding: 0 10px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
         }
       }
 
       @media (max-height: 720px) {
-        .memory-game-container {
-          padding-top: 5px;
-          gap: 5px;
-        }
-
-        .memory-filter-row {
-          padding-bottom: 2px;
-        }
-
-        .memory-level-chip,
-        .memory-cat-chip {
-          min-height: 34px;
-          font-size: 15px;
-          padding: 0 12px;
-        }
-
-        .memory-category-picker-btn {
-          font-size: 13px;
-        }
-
         .memory-board {
           gap: 6px;
         }
       }
 
       @media (max-height: 620px) {
-        .memory-level-chip,
-        .memory-cat-chip {
-          min-height: 31px;
-          font-size: 14px;
-          padding: 0 10px;
-        }
-
-        .memory-category-picker-btn {
-          min-width: 76px;
-          font-size: 12px;
-          border-width: 3px;
-        }
-
-        .memory-control-panel {
-          gap: 2px 5px;
-          grid-template-columns: minmax(0, 1fr) 76px;
-        }
-
-        .memory-board {
-          gap: 5px;
-        }
-
         .memory-speech-banner {
           bottom: 10px;
           min-height: 46px;
@@ -1016,80 +1009,52 @@
         }
 
         .memory-category-sheet-box {
-          max-height: 78vh;
-          padding-top: 12px;
-          gap: 9px;
+          padding-top: 10px;
+          gap: 8px;
         }
 
         .memory-category-sheet-title {
           font-size: 22px;
         }
-
-        .memory-category-sheet-close {
-          width: 42px;
-          height: 42px;
-          font-size: 20px;
-        }
-
-        .memory-vehicle-cat-chip {
-          min-height: 44px;
-          font-size: 14px;
-        }
       }
 
-      @media (orientation: landscape) and (max-height: 540px) {
+      /* Very short landscape (a phone on its side): two rows of four keep
+         every picker button at 88px instead of shrinking it. */
+      @media (orientation: landscape) and (max-height: 430px) {
         .memory-game-container.memory-landscape {
-          grid-template-columns: minmax(210px, 0.7fr) minmax(360px, 1.3fr);
+          grid-template-columns: 412px minmax(0, 1fr);
           gap: 10px;
-          padding: 10px;
+          padding: 8px 10px;
         }
 
-        .memory-land-left {
-          gap: 8px;
-        }
-
-        .memory-land-title-card,
-        .memory-landscape .memory-control-panel,
-        .memory-landscape .memory-board {
-          border-width: 4px;
-          border-radius: 24px;
-          padding: 10px;
-        }
-
-        .memory-land-title-emoji {
-          font-size: 38px;
-        }
-
-        .memory-land-title {
-          font-size: 20px;
-        }
-
-        .memory-land-sub {
-          font-size: 13px;
-        }
-
-        .memory-landscape .memory-level-chip {
-          min-height: 34px;
-          font-size: 13px;
-          padding: 0 10px;
-        }
-
-        .memory-landscape .memory-cat-chip {
-          min-height: 36px;
-          font-size: 13px;
-          padding: 0 10px;
+        .memory-landscape .memory-control-panel {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          padding: 8px;
+          border-radius: 22px;
         }
 
         .memory-landscape .memory-category-picker-btn {
-          min-height: 42px;
-          font-size: 13px;
+          order: 2;
+          grid-column: auto;
+          aspect-ratio: 1 / 1;
+          height: auto;
+          grid-template-columns: none;
+          grid-template-rows: minmax(0, 1fr) auto;
+          gap: 3px;
+          padding: 6px 4px 7px;
         }
 
         .memory-landscape .memory-board {
           gap: 6px;
+          padding: 8px;
+          border-width: 4px;
+          border-radius: 24px;
         }
 
         .memory-landscape .memory-speech-banner {
+          left: 10px;
+          bottom: 8px;
+          width: 412px;
           min-height: 42px;
           font-size: 18px;
         }
@@ -1268,8 +1233,10 @@
       <div class="memory-filter-row memory-level-row" aria-label="카드 개수 선택">
         ${[8, 12, 16].map(num => `
           <button class="memory-level-chip ${selectedCardCount === num ? 'active' : ''}"
-            type="button" data-count="${num}">
-            ${num === 8 ? '8장 쉬움' : num === 12 ? '12장 보통' : '16장 도전'}
+            type="button" data-count="${num}" aria-pressed="${selectedCardCount === num}"
+            aria-label="${num === 8 ? '8장 쉬움' : num === 12 ? '12장 보통' : '16장 도전'}">
+            <span class="memory-pick-art">${getLevelArt(num)}</span>
+            <span class="memory-pick-label">${num}장</span>
           </button>
         `).join('')}
       </div>
@@ -1281,7 +1248,10 @@
       <div class="memory-filter-row memory-main-cat-row" aria-label="카테고리 선택">
         ${['🚗탈것', ...Object.keys(EMOJI_CATEGORIES)].map(cat => `
           <button class="memory-cat-chip ${selectedCategory === cat ? 'active' : ''}"
-            type="button" data-cat="${cat}">${cat}</button>
+            type="button" data-cat="${cat}" aria-pressed="${selectedCategory === cat}" aria-label="${THEME_PICKS[cat]?.name || cat}">
+            <span class="memory-pick-art">${THEME_PICKS[cat]?.art || ''}</span>
+            <span class="memory-pick-label">${THEME_PICKS[cat]?.name || cat}</span>
+          </button>
         `).join('')}
       </div>
     `;
@@ -1290,8 +1260,10 @@
   function getPickerButtonMarkup() {
     return selectedCategory === '🚗탈것'
       ? `
-        <button class="memory-category-picker-btn" type="button" data-action="open-category-sheet">
-          ${getSelectedVehicleCategoryLabel()}<br>바꾸기
+        <button class="memory-category-picker-btn" type="button" data-action="open-category-sheet"
+          aria-label="자동차 종류 바꾸기, 지금은 ${getVehicleCategory(selectedVehicleCategory).name}">
+          <span class="memory-pick-art">${getVehicleCategoryArt(getVehicleCategory(selectedVehicleCategory))}</span>
+          <span class="memory-pick-label">${getVehicleCategory(selectedVehicleCategory).name} 바꾸기</span>
         </button>
       `
       : '';
@@ -1369,8 +1341,8 @@
         <div class="memory-game-container memory-landscape">
           <aside class="memory-land-left">
             <div class="memory-land-title-card">
-              <div class="memory-land-title-emoji">🚗🧠</div>
-              <div class="memory-land-title">메모리 게임</div>
+              <div class="memory-land-title-emoji" aria-hidden="true">🃏</div>
+              <div class="memory-land-title">짝맞추기</div>
               <div class="memory-land-sub">카드를 기억해서<br>같은 짝을 찾아요</div>
             </div>
             ${getControlPanelMarkup()}
@@ -1412,6 +1384,7 @@
     if (!root) return;
 
     root.querySelector('[data-action="open-category-sheet"]')?.addEventListener('click', openCategorySheet);
+    fitPickerImages(root.querySelector('.memory-control-panel'));
 
     root.querySelectorAll('.memory-card').forEach((card) => {
       card.addEventListener('click', () => handleMemoryCardClick(Number(card.dataset.index)));
@@ -1458,11 +1431,13 @@
       card.classList.add('is-preview');
     });
 
+    const previewMs = getPreviewMs();
     showSpeechBanner('잠깐 보고 기억해요!', 'preview');
+    state.container.querySelector('.memory-speech-banner')?.style?.setProperty?.('--memory-preview-ms', `${previewMs}ms`);
 
     state.previewTimer = window.setTimeout(() => {
       endPreview();
-    }, PREVIEW_MS);
+    }, previewMs);
   }
 
   function endPreview() {
@@ -1506,13 +1481,17 @@
         <div class="memory-category-sheet-grid">
           ${categories.map((cat) => `
             <button class="memory-vehicle-cat-chip ${selectedVehicleCategory === cat.id ? 'active' : ''}"
-              type="button" data-vehicle-cat="${cat.id}">${cat.label}</button>
+              type="button" data-vehicle-cat="${cat.id}" aria-pressed="${selectedVehicleCategory === cat.id}" aria-label="${cat.name}">
+              <span class="memory-pick-art">${getVehicleCategoryArt(cat)}</span>
+              <span class="memory-pick-label">${cat.name}</span>
+            </button>
           `).join('')}
         </div>
       </div>
     `;
 
     state.container.querySelector('.memory-game-container')?.appendChild(sheet);
+    fitPickerImages(sheet);
 
     sheet.addEventListener('click', (event) => {
       if (event.target === sheet) {
@@ -1535,11 +1514,6 @@
   function closeCategorySheet() {
     const sheet = state.container?.querySelector('.memory-category-sheet');
     if (sheet) sheet.remove();
-  }
-
-  function getSelectedVehicleCategoryLabel() {
-    const found = VEHICLE_CATEGORIES.find((cat) => cat.id === selectedVehicleCategory);
-    return found ? found.label : '🚗전체';
   }
 
   function handleMemoryCardClick(index) {
@@ -1716,7 +1690,7 @@
       state.noticeTimer = scheduleRoundTimeout(() => {
         hideSpeechBanner();
       }, 700);
-    }, 900);
+    }, MISMATCH_VISIBLE_MS);
   }
 
   function announceCardName(cardData) {
@@ -1882,7 +1856,19 @@
       return role;
     }
 
-    return `${name}는 ${role}`;
+    return `${name}${topicParticle(name)} ${role}`;
+  }
+
+  // 은/는 follows the last sound of the name: 레미콘은, 소방차는. A trailing digit
+  // is read in Korean (1 일 -> 은, 2 이 -> 는) and a Latin letter by its name (L 엘 -> 은).
+  function topicParticle(word) {
+    const text = String(word || '').replace(/[^0-9A-Za-z가-힣]+$/, '');
+    const last = text.charAt(text.length - 1);
+    if (!last) return '는';
+    const code = last.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28 === 0 ? '는' : '은';
+    if (/[0-9]/.test(last)) return '013678'.includes(last) ? '은' : '는';
+    return /[lmnrLMNR]/.test(last) ? '은' : '는';
   }
 
   function showSpeechBanner(text, mode) {

@@ -525,7 +525,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlig
   .dockBtn { width: 76px; height: 76px; border-radius: 24px; }
   .dockSvg { width: 36px; height: 36px; }
   .dockTxt { font-size: 13px; }
-  .pill { min-width: 52px; min-height: 52px; }
+  .pill, #right .pill, #zones .pill { min-width: 64px; min-height: 64px; }
+  .camNavBtn { width: 64px; }
+  .toy.toolBtn { min-width: 64px; }
 }
 
 /* ── 모바일 전용: 버튼 크기 축소 (max-width: 600px) ── */
@@ -3827,7 +3829,6 @@ function getPureKoreanName(n){
   if(n === 30) return '서른';
   if(n === 40) return '마흔';
   if(n === 50) return '쉰';
-  if(n === 100) return '온';
   return '';
 }
 

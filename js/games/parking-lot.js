@@ -631,6 +631,144 @@
           flex-direction: column;
         }
       }
+
+      /* ── Category picker: square picture tiles (picture first, name under it).
+            Nothing here scrolls: .pl-root is touch-action:none, so every tile must be visible. ── */
+      .pl-cat-spacer { display: none; }
+
+      .pl-root .pl-cat-bar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(64px, 112px));
+        grid-auto-rows: auto;
+        justify-content: center;
+        align-content: start;
+        gap: 10px;
+        padding: 10px;
+        overflow: visible;
+      }
+
+      .pl-root .pl-cat-bar .pl-cat-chip {
+        width: 100%;
+        min-width: 64px;
+        min-height: 64px !important;
+        aspect-ratio: 1 / 1;
+        padding: 5px 3px 6px;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        justify-items: center;
+        align-items: center;
+        gap: 2px;
+        border: 4px solid #fff;
+        border-radius: 20px;
+        background: linear-gradient(180deg, #ffffff 0%, #eef9ff 100%);
+        box-shadow: 0 5px 0 rgba(38,50,56,0.16);
+        color: #263238;
+        font-size: 16px;
+        line-height: 1.1;
+        touch-action: manipulation;
+        overflow: hidden;
+      }
+
+      .pl-root .pl-cat-bar .pl-cat-chip:active {
+        transform: translateY(4px);
+        box-shadow: 0 1px 0 rgba(38,50,56,0.16);
+      }
+
+      .pl-root .pl-cat-bar .pl-cat-chip.active {
+        border-color: #2e9d48;
+        background: linear-gradient(180deg, #f4ffe9 0%, #c9f3b4 100%);
+        box-shadow: 0 5px 0 rgba(46,157,72,0.34), 0 0 0 4px rgba(76,175,80,0.3);
+        color: #1b6b2d;
+      }
+
+      .pl-cat-pic {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .pl-cat-pic img,
+      .pl-cat-pic > .sv-vehicle-frame {
+        max-width: 92%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+
+      .pl-cat-emoji { font-size: 34px; line-height: 1; }
+
+      .pl-cat-name {
+        white-space: nowrap;
+        font-size: 16px;
+        font-weight: 900;
+        pointer-events: none;
+      }
+
+      /* Portrait: the shell's back button floats over the top-left corner. */
+      .game-play-body .pl-root.pl-portrait { padding-top: max(80px, calc(env(safe-area-inset-top, 0px) + 72px)); }
+
+      @media (max-width: 420px) {
+        .pl-root .pl-cat-bar { gap: 8px; padding: 6px 8px; }
+        .pl-root .pl-cat-bar .pl-cat-chip { border-width: 3px; border-radius: 16px; padding: 3px 1px 4px; }
+        .pl-root.pl-portrait .pl-cat-name { letter-spacing: -0.5px; }
+      }
+
+      /* Landscape: three tiles a row on the left, all ten visible without scrolling. */
+      .pl-root.pl-landscape {
+        grid-template-columns: minmax(322px, 0.8fr) minmax(0, 1.22fr) minmax(170px, 0.9fr);
+      }
+
+      .pl-root.pl-landscape .pl-cat-bar {
+        height: 100%;
+        min-height: 0;
+        grid-template-columns: repeat(3, minmax(88px, 1fr));
+        justify-content: stretch;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 30px;
+        border: 5px solid #fff;
+        overflow: hidden;
+      }
+
+      .pl-root.pl-landscape .pl-cat-bar .pl-cat-chip {
+        min-width: 88px;
+        min-height: 88px !important;
+      }
+
+      /* Short landscape (most tablets in a browser): the title card goes away and an
+         empty first cell keeps the shell's back button off the tiles. */
+      @media (orientation: landscape) and (max-height: 719px) {
+        .pl-root.pl-landscape { gap: 10px; padding: 8px; grid-template-columns: 318px minmax(0, 1fr) minmax(150px, 0.5fr); }
+        .pl-root.pl-landscape .pl-land-panel { grid-template-rows: minmax(0, 1fr); }
+        .pl-root.pl-landscape .pl-land-title-card { display: none; }
+        .pl-root.pl-landscape .pl-cat-spacer { display: block; }
+        .pl-root.pl-landscape .pl-cat-bar { padding: 6px; border-width: 4px; border-radius: 24px; gap: 10px; }
+        .pl-root.pl-landscape .pl-cat-bar .pl-cat-chip { border-radius: 18px; }
+      }
+
+      @media (orientation: landscape) and (max-height: 430px) {
+        .pl-root.pl-landscape { grid-template-columns: 412px minmax(0, 1fr) 112px; gap: 8px; padding: 6px; }
+        .pl-root.pl-landscape .pl-cat-bar { grid-template-columns: repeat(4, minmax(88px, 1fr)); padding: 6px; }
+        .pl-root.pl-landscape .pl-cat-bar .pl-cat-chip { aspect-ratio: auto; height: 88px; }
+      }
+
+      /* Result buttons: one line each, full finger size. */
+      .pl-root .pl-btn {
+        min-width: 112px;
+        min-height: 68px;
+        padding: 10px 22px;
+        font-size: 20px;
+        white-space: nowrap;
+      }
+
+      @media (orientation: landscape) and (max-height: 430px) {
+        .pl-success-box { padding: 14px 24px; gap: 8px; }
+        .pl-success-emoji { font-size: 44px; line-height: 1; }
+        .pl-success-title { font-size: 26px; }
+      }
     `;
 
     document.head.appendChild(style);
@@ -754,15 +892,35 @@
 
     return `
       <div class="pl-cat-bar" aria-label="차량 종류 선택">
-        ${validCats.map(cat => `
+        <span class="pl-cat-spacer" aria-hidden="true"></span>
+        ${validCats.map(cat => {
+          const name = getCategoryName(cat);
+          const picture = getCategoryPicture(cat);
+          const emoji = CATEGORY_META[cat].label.replace(name, '');
+          return `
           <button class="pl-cat-chip ${cat === state.selectedCat ? 'active' : ''}"
                   type="button"
+                  aria-label="${name}"
+                  aria-pressed="${cat === state.selectedCat}"
                   data-cat="${cat}">
-            ${CATEGORY_META[cat].label}
-          </button>
-        `).join('')}
+            <span class="pl-cat-pic">${picture
+              ? `<img src="${picture}" alt="" draggable="false" onerror="this.closest('.sv-vehicle-frame')?.remove();this.hidden=true;this.parentNode.querySelector('.pl-cat-emoji').hidden=false;">`
+              : ''}<span class="pl-cat-emoji" ${picture ? 'hidden' : ''}>${emoji}</span></span>
+            <span class="pl-cat-name">${name}</span>
+          </button>`;
+        }).join('')}
       </div>
     `;
+  }
+
+  // Picker tiles show a real vehicle of the category first, the short name under it.
+  function getCategoryName(cat) {
+    return String(CATEGORY_META[cat]?.label || '').replace(/^[^가-힣]+/, '');
+  }
+
+  function getCategoryPicture(cat) {
+    const first = (state.allVehicles[cat] || [])[0];
+    return first && first.file ? normalizeVehicleFile(first.file) : '';
   }
 
   function getSlotsHTML() {
@@ -835,7 +993,7 @@
       `;
     }
 
-    state.container.querySelectorAll('.pl-slot-img, .pl-car-drag img').forEach(img => window.SihyeonVehicleDisplay?.apply(img));
+    state.container.querySelectorAll('.pl-slot-img, .pl-car-drag img, .pl-cat-pic img').forEach(img => window.SihyeonVehicleDisplay?.apply(img));
     bindEvents();
   }
 

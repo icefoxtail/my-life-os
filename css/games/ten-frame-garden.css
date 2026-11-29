@@ -152,3 +152,124 @@
 @media(orientation:portrait),(max-width:620px){.tfg-reading{grid-column:1/3;grid-row:3}.tfg-control-bottom{grid-column:1/3;grid-row:4}}
 @media(orientation:portrait) and (max-width:420px){.tfg-group-equation{font-size:17px}}
 @media(orientation:landscape) and (max-height:570px){.tfg-reading,.tfg-control-bottom{grid-column:1;grid-row:auto}}
+
+/* ===== Touch-size pass: a 4-year-old's finger on a landscape tablet =====
+   Every control is at least 64x64 with 10px between targets at every viewport
+   (no reliance on pointer:coarse). Flowers are chosen from square picture buttons.
+   In landscape the header and the mode bar share one row so the garden keeps its height. */
+.tfg-app{gap:10px;grid-template-rows:64px 64px minmax(0,1fr)}
+.tfg-app .tfg-top,.tfg-app .tfg-mode-bar{gap:10px}
+.tfg-app .tfg-icon-button{width:64px;height:64px;flex:0 0 64px;border-radius:18px}
+.tfg-app .tfg-icon-button .tfg-icon{width:32px;height:32px}
+.tfg-app .tfg-brand small{font-size:13px}
+.tfg-app .tfg-modes{gap:10px}
+.tfg-app .tfg-modes>button{min-height:64px;height:64px;gap:8px;padding:4px 8px;border-radius:18px;font-size:17px;white-space:nowrap;flex-direction:row}
+.tfg-app .tfg-modes>button>span:last-child{white-space:nowrap;letter-spacing:-.3px}
+.tfg-app .tfg-mode-numeral{font-size:22px}
+.tfg-app .tfg-two-flowers .tfg-flower{width:20px;height:30px}
+.tfg-app .tfg-age-button{min-width:64px;width:64px;height:64px;flex:0 0 64px;border-radius:18px;flex-direction:column;gap:0}
+.tfg-app .tfg-age-button b{font-size:24px}.tfg-app .tfg-age-button span{font-size:16px;white-space:nowrap;margin-top:2px}
+.tfg-app .tfg-workspace{gap:10px;grid-template-columns:minmax(0,1fr) 312px}
+.tfg-app .tfg-controls{display:flex;flex-direction:column;gap:10px;padding:12px;overflow-y:auto}
+.tfg-app .tfg-flower-choices{display:grid;grid-template-columns:repeat(3,88px);justify-content:space-between;gap:10px;flex:0 0 auto}
+.tfg-app .tfg-flower-choices>button{position:relative;width:88px;height:88px;min-height:88px;flex-direction:column;gap:2px;padding:6px 2px 5px;border:3px solid #e6deca;border-radius:18px}
+.tfg-app .tfg-flower-choices>button[aria-pressed=true]{border-color:#3f8a6c;background:#e2ead2;box-shadow:0 0 0 3px #3f8a6c}
+.tfg-app .tfg-flower-choices>button[aria-pressed=true]::after{content:'✓';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#3f8a6c;color:#fff;font-size:16px;line-height:24px;text-align:center}
+.tfg-app .tfg-flower-choices .tfg-flower{width:40px;height:48px;flex:0 0 auto}
+.tfg-app .tfg-flower-choices span{display:block;font-size:16px;line-height:18px;white-space:nowrap}
+.tfg-app .tfg-quantity-control{grid-template-columns:64px minmax(0,1fr) 64px;gap:10px;flex:0 0 auto}
+.tfg-app .tfg-step-button{width:64px;height:64px;border-radius:18px}
+.tfg-app .tfg-step-button .tfg-icon{width:30px;height:30px}
+.tfg-app .tfg-quantity-button{min-height:64px;height:64px;flex-direction:row;gap:6px;border-radius:18px}
+.tfg-app .tfg-quantity-button strong{font-size:36px}.tfg-app .tfg-quantity-button span{font-size:16px;white-space:nowrap}
+.tfg-app .tfg-quick-numbers{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:0 0 auto}
+.tfg-app .tfg-quick-numbers>button{min-height:64px;height:64px;font-size:28px;border-radius:16px}
+.tfg-app .tfg-split-controls{grid-template-columns:minmax(0,1fr) 64px 64px;gap:10px;flex:0 0 auto}
+.tfg-app .tfg-split-controls>button{min-height:64px;height:64px;border-radius:16px}
+.tfg-app .tfg-split-controls .tfg-icon{width:28px;height:28px}
+.tfg-app .tfg-split-controls>div{font-size:20px}
+.tfg-app .tfg-reading{gap:10px;flex:0 0 auto}
+.tfg-app .tfg-reading>button{min-height:64px;height:64px;font-size:18px;border-radius:16px;padding:0 4px}
+.tfg-app .tfg-reading>button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #5a876f}
+.tfg-app .tfg-control-bottom{flex-direction:row;flex-wrap:wrap;gap:10px;margin-top:0;flex:0 0 auto}
+.tfg-app .tfg-control-bottom>button{flex:1 1 0;min-width:64px;min-height:64px;height:64px;font-size:20px;border-radius:16px;white-space:nowrap}
+.tfg-app .tfg-control-bottom .tfg-icon{width:28px;height:28px}
+.tfg-app .tfg-voice-note{font-size:14px}
+/* Dialogs */
+.tfg-app .tfg-dialog{width:min(100%,600px);padding:14px}
+.tfg-app .tfg-dialog h2{white-space:nowrap}
+.tfg-app .tfg-number-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.tfg-app .tfg-number-grid>button{min-height:64px;height:64px;font-size:28px;border-radius:16px}
+.tfg-app .tfg-age-choices{gap:10px}
+.tfg-app .tfg-age-choices>button{min-height:88px;border-width:3px}
+.tfg-app .tfg-language-choices{gap:10px}
+.tfg-app .tfg-language-choices>button{min-height:64px;font-size:18px;border-radius:16px;white-space:nowrap}
+.tfg-app .tfg-dialog-done{min-height:64px;font-size:20px;border-radius:18px;white-space:nowrap}
+.tfg-load-error button{min-height:64px;font-size:20px}
+
+@media (orientation:landscape){
+  /* One 64px row: home | (title) | four games | age | replay | sound */
+  .tfg-app{grid-template-rows:64px minmax(0,1fr);padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
+  .tfg-app .tfg-top{grid-row:1;grid-column:1;pointer-events:none;z-index:1}
+  .tfg-app .tfg-top>*{pointer-events:auto}
+  .tfg-app .tfg-brand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tfg-app .tfg-top .tfg-home{margin-right:auto}
+  .tfg-app .tfg-mode-bar{grid-row:1;grid-column:1;width:auto;max-width:none;margin:0 148px 0 74px}
+  .tfg-app .tfg-workspace{grid-row:2}
+  .tfg-app .tfg-number-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .tfg-app .tfg-dialog{width:min(100%,720px)}
+  .tfg-app .tfg-settings-dialog{width:min(100%,600px)}
+}
+@media (orientation:landscape) and (min-width:1200px){
+  .tfg-app .tfg-brand{position:static;width:210px;height:auto;overflow:visible;clip-path:none;margin-right:auto;pointer-events:none}
+  .tfg-app .tfg-top .tfg-home{margin-right:0}
+  .tfg-app .tfg-mode-bar{margin-left:294px}
+}
+@media (orientation:landscape) and (max-width:1100px){
+  .tfg-app .tfg-modes>button{flex-direction:column;gap:1px;padding:3px 2px;font-size:16px}
+  .tfg-app .tfg-modes>button>span:last-child{line-height:18px}
+  .tfg-app .tfg-mode-numeral{font-size:20px;line-height:22px}
+  .tfg-app .tfg-two-flowers .tfg-flower{width:16px;height:24px}
+}
+@media (orientation:landscape) and (max-height:579px){
+  /* Short screens: the six shortcut numbers give way; the big number button opens the full pad. */
+  .tfg-app{padding-top:6px;padding-bottom:6px}
+  .tfg-app .tfg-quick-numbers{display:none}
+  .tfg-app .tfg-controls{padding:8px 10px}
+  .tfg-app .tfg-workspace{grid-template-columns:minmax(0,1fr) 308px}
+  .tfg-app .tfg-stage{grid-template-rows:44px minmax(0,1fr) 30px}
+  .tfg-app .tfg-age-choices>button{min-height:64px}
+  .tfg-app .tfg-dialog-done{margin-top:10px}
+}
+@media (orientation:portrait),(max-width:620px){
+  .tfg-app{grid-template-rows:64px 64px minmax(0,1fr)}
+  .tfg-app .tfg-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,1fr) auto}
+  .tfg-app .tfg-modes>button{flex-direction:column;gap:1px;padding:3px 2px;font-size:16px}
+  .tfg-app .tfg-modes>button>span:last-child{line-height:18px}
+  .tfg-app .tfg-mode-numeral{font-size:20px;line-height:22px}
+  .tfg-app .tfg-mini-frame{margin:2px 0}
+  .tfg-app .tfg-two-flowers .tfg-flower{width:16px;height:24px}
+  .tfg-app .tfg-controls{overflow:visible}
+  .tfg-app .tfg-flower-choices{justify-content:space-around}
+  .tfg-app .tfg-quick-numbers{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (orientation:portrait) and (max-width:560px){
+  .tfg-app{padding-left:8px;padding-right:8px}
+  .tfg-app .tfg-brand small{display:none}
+  .tfg-app .tfg-brand h1{font-size:19px}
+  .tfg-app .tfg-modes>button{letter-spacing:-.6px}
+  .tfg-app .tfg-quick-numbers{display:none}
+  .tfg-app .tfg-number-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (orientation:portrait) and (max-width:560px){
+  .tfg-app{grid-template-rows:64px auto minmax(0,1fr)}
+  .tfg-app .tfg-mode-bar{align-items:flex-start}
+  .tfg-app .tfg-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tfg-app .tfg-modes>button{flex-direction:row;gap:8px;font-size:17px}
+}
+.tfg-app .tfg-dialog>header{margin-bottom:12px}
+@media (orientation:portrait) and (max-width:560px){
+  /* Phone portrait: the garden keeps a usable height; the control card scrolls if it must. */
+  .tfg-app .tfg-workspace{grid-template-rows:minmax(230px,1fr) minmax(0,auto)}
+  .tfg-app .tfg-controls{overflow-y:auto;padding:8px 10px}
+}

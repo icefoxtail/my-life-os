@@ -285,6 +285,33 @@
         .life-sequence-landscape .ls-success-actions .ls-btn{min-height:48px}
       }
     `;
+    /* Child touch targets: every tappable control stays at least 64px on
+       every layout, including the short-landscape tablet viewports. */
+    style.textContent += `
+      .ls-root .ls-mini-status,
+      .life-sequence-landscape .ls-mini-status{min-height:76px;padding:4px 10px;gap:10px}
+      .ls-root .ls-icon-btn,
+      .life-sequence-landscape .ls-icon-btn,
+      .ls-root .ls-explanation .ls-icon-btn{width:64px;height:64px;min-width:64px;min-height:64px;font-size:32px;border:3px solid #fff}
+      .ls-root .ls-explanation{min-height:76px;padding:4px 8px 4px 12px}
+      .ls-root .ls-slot,
+      .life-sequence-landscape .ls-slot,
+      .life-sequence-portrait .ls-slot{min-height:72px}
+      .ls-root .ls-slot-card{min-height:64px}
+      .ls-root[data-step-count="4"] .ls-slot,
+      .ls-root[data-step-count="4"] .ls-slot-card{min-height:64px}
+      .ls-root .ls-round-buttons button{min-width:64px;min-height:72px;padding:8px 6px;font-size:clamp(17px,2.2vw,22px);line-height:1.1;white-space:nowrap}
+      .ls-root .ls-success-actions .ls-btn,
+      .life-sequence-landscape .ls-success-actions .ls-btn{min-height:76px;font-size:34px}
+      .ls-root .ls-success-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+      @media(orientation:landscape) and (max-height:540px){
+        .life-sequence-landscape .ls-reason{font-size:15px;line-height:1.25}
+        .life-sequence-landscape .ls-success-icon{font-size:48px}
+      }
+      @media(max-width:420px){
+        .ls-root .ls-round-buttons button{font-size:16px;padding:8px 2px}
+      }
+    `;
     document.head.appendChild(style);
   }
 
@@ -310,6 +337,16 @@
     if (window.SihyeonVoice && typeof window.SihyeonVoice.play === 'function') {
       window.SihyeonVoice.play(aliases[id] || id).catch(() => {});
     }
+  }
+
+  // Native Korean counting word before 번: 2 -> 두, 3 -> 세, 11 -> 열한, 20 -> 스무.
+  function nativeCountWord(n) {
+    const ones = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
+    const tens = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+    const value = Math.floor(Number(n));
+    if (!(value >= 1 && value <= 99)) return String(n);
+    if (value === 20) return '스무';
+    return tens[Math.floor(value / 10)] + ones[value % 10];
   }
 
   function speak(text, force, english) {
@@ -732,11 +769,14 @@
         ? ` ${state.placed.map(card => card.label).join('. ')}.`
         : mission.sequenceText ? ` ${mission.sequenceText}` : '';
       const message = `${mission.completeText} ${sequenceText}${comboText}`.replace(/\s+/g, ' ').trim();
+      // Speech needs the native counting word ("두 번", "세 번"); a bare digit is read as 이/삼.
+      const spokenCombo = state.combo >= 2 ? ` ${nativeCountWord(state.combo)} 번 연속 성공!` : '';
+      const spokenMessage = `${mission.completeText} ${sequenceText}${spokenCombo}`.replace(/\s+/g, ' ').trim();
 
       showMessage(message);
       setExplanation(REASONS[mission.id]?.guide);
       const englishMessage = `${ENGLISH[mission.id].complete} ${state.placed.map(card => ENGLISH[mission.id][card.id][0]).join('. ')}.`;
-      if (speechRevision === state.speechRevision) speak(message, true, englishMessage);
+      if (speechRevision === state.speechRevision) speak(spokenMessage, true, englishMessage);
     }, delay);
   }
 

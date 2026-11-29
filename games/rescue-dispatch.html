@@ -1,0 +1,3848 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#99e2ff">
+<title>시현이의 레스큐 출동 3D</title>
+<style>
+:root{
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  /* 손가락 크기 기준: 고르는 그림 버튼(정사각형) · 일반 버튼 · 조이스틱 */
+  --pick:clamp(88px,min(12vw,26vh),104px);
+  --tap:clamp(64px,min(9vw,18vh),76px);
+  --act:clamp(88px,min(13vw,28vh),112px);
+  --joy:clamp(128px,min(20vw,40vh),168px);
+  --card:clamp(96px,min(calc((100vh - 176px) / 2),calc((100vw - 90px) / 4)),148px);
+  --gap:10px;
+  --edge:8px;
+  --backZone:100px; /* 놀이터의 둥근 뒤로가기 버튼 자리(왼쪽 위)는 비워 둔다 */
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#99e2ff;touch-action:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;margin:0}
+button>*{pointer-events:none}
+#app{position:relative;width:100%;height:100vh;height:100dvh;min-height:300px;overflow:hidden;
+  background:linear-gradient(170deg,#92dcff 0%,#e7f7ff 47%,#c7f0cf 100%)}
+#canvas3d{display:block;width:100%;height:100%;touch-action:none;outline:none}
+
+#flashOverlay{position:absolute;inset:0;z-index:35;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s ease-out}
+
+/* 대성공 왕별 축하 */
+#celebrateOverlay{position:absolute;inset:0;z-index:38;pointer-events:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;opacity:0;transform:scale(.5);
+  transition:opacity .22s ease,transform .38s cubic-bezier(.34,1.56,.64,1)}
+#celebrateOverlay.show{opacity:1;transform:scale(1)}
+.celebStarWrap{position:relative;display:flex;align-items:center;justify-content:center;
+  width:min(176px,34vh);height:min(176px,34vh);border-radius:50%;
+  background:radial-gradient(circle,#fff9db 0%,#ffd43b 55%,rgba(255,146,43,0) 74%);
+  box-shadow:0 0 60px #ffd43b,0 0 110px #ff922b;animation:celebSpinPulse .9s ease-in-out infinite alternate}
+@keyframes celebSpinPulse{0%{transform:scale(.95) rotate(-6deg)}100%{transform:scale(1.12) rotate(6deg)}}
+#celebMainIcon{font-size:min(88px,17vh);line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+#celebSubIcon{position:absolute;right:2px;bottom:2px;font-size:min(42px,9vh);line-height:1;background:#fff;border-radius:50%;
+  padding:6px;border:4px solid #ffd43b;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+#celebTitle{margin-top:10px;padding:8px 24px;border-radius:32px;background:linear-gradient(135deg,#ff922b,#f03e3e);
+  border:5px solid #fff;color:#fff;font-size:clamp(20px,3.2vw,28px);font-weight:900;max-width:94vw;text-align:center;
+  box-shadow:0 12px 32px rgba(240,62,62,.55);text-shadow:0 3px 6px rgba(0,0,0,.35)}
+
+#animeBanner{position:absolute;left:50%;top:calc(var(--edge) + var(--pick) + var(--tap) + 26px);
+  transform:translateX(-50%) scale(.8);z-index:22;padding:8px 22px;border-radius:30px;
+  background:linear-gradient(135deg,#ff922b,#e03131);border:4px solid #fff;color:#fff;
+  font-size:clamp(18px,2.4vw,22px);font-weight:900;max-width:min(92vw,620px);text-align:center;line-height:1.25;
+  box-shadow:0 12px 32px rgba(224,49,49,.55);opacity:0;pointer-events:none;
+  transition:opacity .22s,transform .22s cubic-bezier(.34,1.56,.64,1);text-shadow:0 2px 4px rgba(0,0,0,.45)}
+#animeBanner.show{opacity:1;transform:translateX(-50%) scale(1)}
+
+/* ── 위: 출동 차 고르기 (큰 정사각형 그림 버튼) ───────────────────────── */
+#topBar{position:absolute;top:max(var(--edge),env(safe-area-inset-top));
+  left:calc(var(--backZone) + env(safe-area-inset-left));z-index:10;display:flex;gap:var(--gap)}
+.unitBtn{position:relative;flex:none;width:var(--pick);height:var(--pick);padding:4px 3px 3px;
+  border:4px solid #fff;border-radius:22px;background:rgba(255,255,255,.95);color:#1e293b;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  box-shadow:0 6px 0 rgba(15,30,60,.18),0 10px 20px rgba(15,30,60,.2);transition:transform .12s}
+.unitBtn:active{transform:translateY(3px) scale(.96)}
+.unitBtn .uPic{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.unitBtn .uPic svg{display:block;width:100%;height:100%}
+.unitBtn .uLabel{flex:none;font-size:18px;line-height:1.15;font-weight:900;white-space:nowrap}
+.unitBtn .uRobot{position:absolute;top:-8px;right:-8px;width:34px;height:34px;border-radius:50%;background:#fff;
+  border:3px solid #7950f2;font-size:19px;line-height:28px;text-align:center;display:none}
+.unitBtn.isRobot .uRobot{display:block}
+.unitBtn.active{border-color:#f76707;background:#fff4e6;
+  box-shadow:0 0 0 4px #ffd43b,0 6px 0 #d9480f,0 10px 22px rgba(247,103,7,.45)}
+
+/* ── 오른쪽 위: 이야기 · 마을 · 소리 + 별 ─────────────────────────────── */
+#utilBar{position:absolute;top:max(var(--edge),env(safe-area-inset-top));
+  right:max(var(--edge),env(safe-area-inset-right));z-index:21;display:flex;gap:var(--gap);align-items:flex-start}
+.utilBtn{flex:none;width:var(--tap);height:var(--tap);padding:0;border-radius:20px;border:3px solid #fff;
+  background:rgba(255,255,255,.96);color:#1e293b;font-weight:900;box-shadow:0 6px 16px rgba(0,0,0,.2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.utilBtn:active{transform:scale(.94)}
+.utilBtn .tIcon{font-size:26px;line-height:1.1}
+.utilBtn .tIcon svg{display:block;width:30px;height:30px}
+.utilBtn .tLabel{font-size:16px;line-height:1.1;white-space:nowrap}
+#storyLaunch{background:linear-gradient(135deg,#7048e8,#e64980);color:#fff}
+#placeDrawerBtn{background:linear-gradient(135deg,#fff3bf,#ffd43b)}
+#starBadge{position:absolute;z-index:11;top:calc(max(var(--edge),env(safe-area-inset-top)) + var(--tap) + 8px);
+  right:max(var(--edge),env(safe-area-inset-right));display:flex;align-items:center;gap:5px;
+  background:linear-gradient(135deg,#fff3bf,#ffd43b);border:3px solid #fab005;border-radius:18px;
+  padding:4px 12px;font-weight:900;font-size:20px;line-height:1.2;color:#5c3d14;pointer-events:none;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#starBadge.pop{transform:scale(1.38)}
+
+/* ── 가운데 위: 지금 할 일 한 가지 (누르면 저절로 출동) ───────────────── */
+#alertRow{position:absolute;top:calc(max(var(--edge),env(safe-area-inset-top)) + var(--pick) + 10px);
+  left:50%;transform:translateX(-50%);z-index:12;display:flex;justify-content:center}
+.alertPill{border:4px solid #fff;border-radius:34px;color:#fff;padding:6px 20px 6px 10px;height:var(--tap);min-width:150px;
+  font-weight:900;font-size:22px;display:flex;align-items:center;gap:10px;white-space:nowrap;
+  box-shadow:0 8px 20px rgba(0,0,0,.28);transition:transform .12s}
+.alertPill:active{transform:scale(.94)}
+.goalFormulaBadge{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);color:#1e293b;
+  padding:6px 12px;border-radius:22px;font-size:26px;line-height:1;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.goalFormulaBadge b{font-size:18px;color:#f76707}
+#villainAlertBtn{background:linear-gradient(135deg,#7950f2,#5f3dc4);display:none}
+#missionAlertBtn{background:linear-gradient(135deg,#ff6b6b,#e03131)}
+#missionAlertBtn.readyToFire,#villainAlertBtn.readyToFire{background:linear-gradient(135deg,#20c997,#0ca678);
+  box-shadow:0 0 0 4px #ffd43b,0 10px 24px rgba(12,166,120,.6)}
+
+/* ── 아래: 조이스틱 · 빵빵 · 기술/변신/합체 ───────────────────────────── */
+#bottomControls{position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));
+  left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));
+  z-index:15;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#bottomControls>*{pointer-events:auto}
+#joyZone{width:var(--joy);height:var(--joy);border-radius:50%;background:rgba(255,255,255,.84);border:5px solid #fff;
+  box-shadow:0 10px 28px rgba(15,23,42,.32);position:relative;touch-action:none;flex:none;
+  display:flex;align-items:center;justify-content:center}
+#joyKnob{width:42%;height:42%;border-radius:50%;background:linear-gradient(180deg,#ff922b,#e8590c);border:4px solid #fff;
+  box-shadow:0 6px 14px rgba(232,89,12,.45);position:absolute;transform:translate(0,0);pointer-events:none}
+#hornBtn{position:absolute;z-index:15;left:max(var(--edge),env(safe-area-inset-left));
+  bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + var(--joy) + 10px);
+  width:var(--tap);height:var(--tap);border-radius:50%;border:4px solid #fff;padding:0;
+  background:linear-gradient(180deg,#ffe066,#fab005);box-shadow:0 6px 16px rgba(0,0,0,.22);font-size:30px;line-height:1}
+#hornBtn:active{transform:scale(.92)}
+
+#actionDock{display:flex;gap:var(--gap);align-items:flex-end;position:relative}
+.bigToyBtn{position:relative;flex:none;width:var(--act);height:var(--act);padding:4px;border:4px solid #fff;border-radius:26px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:900;color:#fff;
+  transition:transform .12s,box-shadow .15s;text-shadow:0 2px 3px rgba(0,0,0,.35)}
+.bigToyBtn:active{transform:translateY(4px) scale(.96)}
+.bigToyBtn .bIcon{font-size:calc(var(--act) * .4);line-height:1}
+.bigToyBtn .bTxt{font-size:19px;line-height:1.1;white-space:nowrap}
+#skillBtn{background:linear-gradient(180deg,#38d9a9,#0ca678);box-shadow:0 6px 0 #087f5b,0 10px 20px rgba(8,127,91,.4)}
+#skillBtn.highlightSkill{background:linear-gradient(180deg,#ffd43b,#f76707);border-color:#fff9db;
+  box-shadow:0 0 0 5px #ffe066,0 0 28px 8px rgba(255,146,43,.85),0 7px 0 #c92a2a;
+  animation:skillSuperPulse .48s infinite alternate;z-index:25}
+@keyframes skillSuperPulse{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+#transformBtn{background:linear-gradient(180deg,#ffd43b,#f76707);box-shadow:0 6px 0 #c92a2a,0 10px 22px rgba(217,72,15,.5)}
+#combineBtn{background:linear-gradient(180deg,#cc5de8,#7950f2);box-shadow:0 6px 0 #5f3dc4,0 10px 20px rgba(95,61,196,.45)}
+#skillPressCallout{position:absolute;bottom:calc(var(--act) + 16px);left:0;background:linear-gradient(135deg,#ff2a55,#ff922b);
+  color:#fff;border:4px solid #fff;border-radius:22px;padding:5px 14px;font-size:20px;font-weight:900;white-space:nowrap;
+  pointer-events:none;box-shadow:0 8px 24px rgba(224,49,49,.65);display:none;align-items:center;gap:5px;z-index:30;
+  animation:calloutBounce .45s ease-in-out infinite alternate}
+#skillPressCallout::after{content:'';position:absolute;bottom:-12px;left:calc(var(--act) / 2 - 10px);
+  border-width:12px 10px 0;border-style:solid;border-color:#fff transparent transparent}
+#skillPressCallout.show{display:inline-flex}
+@keyframes calloutBounce{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+
+#loadingNotice{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:60;max-width:88vw;text-align:center;
+  background:rgba(255,255,255,.97);border:4px solid #fff;border-radius:26px;padding:18px 28px;
+  font-size:22px;font-weight:900;line-height:1.35;color:#21436b;box-shadow:0 14px 40px #1b3c6570;pointer-events:none}
+#loadingNotice.hide{display:none}
+
+/* ── 고르기 판 (이야기 8가지 · 마을 8곳): 큰 정사각형 그림 카드 ────────── */
+.pickPanel{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+  background:rgba(12,22,52,.77);padding:8px}
+.pickPanel.open{display:flex}
+.pickShelf{max-width:100%;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  background:#fff8ee;border:5px solid #fff;border-radius:28px;padding:12px;box-shadow:0 20px 65px #080e2b8a}
+.pickHead{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:24px;font-weight:900;
+  color:#503b8c;white-space:nowrap;padding-left:6px}
+.pickClose{flex:none;width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:#ffe3e3;color:#c92a2a;
+  font-size:28px;font-weight:900;line-height:1;padding:0;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.pickGrid{display:grid;grid-template-columns:repeat(4,var(--card));gap:var(--gap);margin-top:10px;justify-content:center}
+.pickCard{width:var(--card);height:var(--card);padding:5px 4px 4px;border:4px solid #fff;border-radius:22px;
+  background:linear-gradient(150deg,var(--tile,#e7f5ff),#fff);color:#24304a;
+  box-shadow:0 5px 0 #d8c9b7,0 7px 12px #18295822;display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between}
+.pickCard svg{flex:1 1 0;min-height:0;width:100%;display:block;filter:drop-shadow(0 4px 2px #0002)}
+.pickCard .cLabel{flex:none;font-size:18px;line-height:1.2;font-weight:900;white-space:nowrap}
+.pickCard:active{transform:translateY(4px);box-shadow:0 1px 0 #cbb}
+
+/* ── 이야기 도우미: 큰 그림 목표 + 「도와줘」 왕버튼 ───────────────────── */
+#storyHud{position:absolute;top:max(var(--edge),env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:22;
+  width:min(540px,calc(100vw - 2 * var(--tap) - 60px));display:none;padding:8px 10px;border:4px solid #fff;border-radius:26px;
+  background:rgba(255,255,255,.97);box-shadow:0 12px 34px #17376e5a}
+#storyHud.show{display:block}
+.storyHudTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#storyPortrait{width:56px;height:56px;flex:none;border-radius:16px;background:#fff0d3;display:grid;place-items:center}
+#storyPortrait svg{width:52px;height:52px}
+#storyGoalVisual{display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#fff9db,#ffe8cc);
+  border:3px solid #ffa94d;border-radius:18px;padding:6px 12px;flex:none}
+#storyGoalVisual .gIcon{font-size:32px;line-height:1}
+#storyGoalVisual .gArrow{font-size:18px;font-weight:900;color:#f76707}
+#storySpeech{font-weight:900;color:#23385b;font-size:18px;line-height:1.3;flex:1 1 150px;min-width:0;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#storySteps{display:flex;gap:6px;justify-content:center;margin:6px 0}
+#storySteps i{width:32px;height:8px;border-radius:8px;background:#cdd6e2}
+#storySteps i.done{background:#28b889}#storySteps i.now{background:#ff9d2e}
+#storyActions{display:flex;gap:var(--gap);margin-top:6px}
+.storyHudBtn{flex:none;width:64px;height:64px;padding:0;border:3px solid #fff;box-shadow:inset 0 -3px #0001,0 3px 8px rgba(0,0,0,.14);
+  border-radius:20px;background:#eaf0ff;color:#1e3059;font-weight:900;font-size:28px;line-height:1;
+  display:flex;gap:8px;align-items:center;justify-content:center}
+.storyHudBtn:active{transform:scale(.95)}
+#storyHelpBtn{flex:1 1 auto;width:auto;background:linear-gradient(180deg,#ffe066,#fcc419);color:#4a2c00;font-size:22px;
+  white-space:nowrap;box-shadow:0 5px 0 #e67700,0 8px 18px rgba(245,159,0,.42)}
+#storyHelpBtn strong{font-size:30px;line-height:1}
+#storyExitBtn{background:#ffe1e1;color:#c92a2a}
+.storyGlow{animation:storyGlow .9s ease-in-out infinite!important;outline:5px solid #ffd43b!important;
+  outline-offset:3px!important;z-index:24!important}
+@keyframes storyGlow{50%{filter:brightness(1.18)}}
+#storyCue{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:26;pointer-events:none;color:#fff;
+  font-weight:900;font-size:38px;line-height:1;text-shadow:0 2px 3px #14161c,0 6px 25px #111;display:none;
+  animation:storyBounce .9s infinite;text-align:center}
+#storyCue.on{display:block}
+@keyframes storyBounce{50%{transform:translate(-50%,-10px) scale(1.1)}}
+
+/* 이야기 중에는 차 고르기·변신·합체·마을·알림을 숨겨 잘못 누르는 일을 없앤다 */
+body.storyPlaying #topBar,
+body.storyPlaying #placeDrawerBtn,
+body.storyPlaying #storyLaunch,
+body.storyPlaying #starBadge,
+body.storyPlaying #hornBtn,
+body.storyPlaying #alertRow,
+body.storyPlaying #skillPressCallout,
+body.storyPlaying #transformBtn,
+body.storyPlaying #combineBtn,
+body.combined #transformBtn{display:none!important}
+body.storyPlaying #animeBanner{top:auto;bottom:calc(var(--edge) + var(--act) + 24px)}
+
+/* 낮은 화면(가로로 눕힌 작은 태블릿): 이야기 진행 막대를 숨겨 높이를 아낀다 */
+@media (max-height:480px){
+  #storySteps{display:none}
+  #storyPortrait{width:48px;height:48px}#storyPortrait svg{width:44px;height:44px}
+  #storySpeech{-webkit-line-clamp:2}
+}
+/* 좁은 화면(세로 방향 등): 차 고르기를 한 줄 아래로 내리고 버튼을 세로로 쌓는다 */
+@media (max-width:735px){
+  :root{--card:clamp(96px,calc((100vw - 70px) / 3),148px)}
+  #topBar{left:50%;transform:translateX(-50%);top:calc(max(var(--edge),env(safe-area-inset-top)) + 92px);gap:calc(var(--gap) - 0px)}
+  #starBadge{top:calc(max(var(--edge),env(safe-area-inset-top)) + 100px + var(--pick));}
+  #alertRow{top:calc(max(var(--edge),env(safe-area-inset-top)) + 100px + var(--pick))}
+  #animeBanner{top:calc(var(--edge) + 112px + var(--pick) + var(--tap))}
+  .pickGrid{grid-template-columns:repeat(3,var(--card))}
+  #storyHud{top:calc(max(var(--edge),env(safe-area-inset-top)) + 92px);width:calc(100vw - 12px)}
+  #actionDock{flex-direction:column;align-items:flex-end}
+  #skillPressCallout{bottom:auto;top:calc(-1 * var(--tap));left:auto;right:0}
+  #skillPressCallout::after{left:auto;right:calc(var(--act) / 2 - 10px)}
+}
+@media (max-width:735px) and (max-height:560px){
+  #actionDock{flex-direction:row}
+}
+@media(prefers-reduced-motion:reduce){
+  .alertPill,.bigToyBtn,#animeBanner,.storyGlow,#storyCue,#skillPressCallout,.celebStarWrap{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="canvas3d" aria-label="시현이네 3D 레스큐 도시"></canvas>
+  <div id="loadingNotice" role="status" aria-live="polite">🚒 레스큐 도시를 준비하고 있어요…</div>
+  <div id="flashOverlay"></div>
+
+  <div id="celebrateOverlay" aria-hidden="true">
+    <div class="celebStarWrap">
+      <span id="celebMainIcon">⭐</span>
+      <span id="celebSubIcon">🚒</span>
+    </div>
+    <div id="celebTitle">우와! 시현이 최고! ⭐</div>
+  </div>
+
+  <div id="animeBanner" aria-hidden="true"></div>
+
+  <!-- 위: 출동 차 고르기 -->
+  <nav id="topBar" aria-label="출동 차 고르기">
+    <button class="unitBtn active" data-unit="fire"><span class="uPic"></span><span class="uLabel">소방차</span><span class="uRobot" aria-hidden="true">🤖</span></button>
+    <button class="unitBtn" data-unit="police"><span class="uPic"></span><span class="uLabel">경찰차</span><span class="uRobot" aria-hidden="true">🤖</span></button>
+    <button class="unitBtn" data-unit="ambu"><span class="uPic"></span><span class="uLabel">구급차</span><span class="uRobot" aria-hidden="true">🤖</span></button>
+    <button class="unitBtn" data-unit="heli"><span class="uPic"></span><span class="uLabel">헬기</span><span class="uRobot" aria-hidden="true">🤖</span></button>
+  </nav>
+
+  <!-- 오른쪽 위: 이야기 · 마을 · 소리 -->
+  <div id="utilBar">
+    <button id="storyLaunch" class="utilBtn" aria-label="이야기 고르기">
+      <span class="tIcon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 14q12-4 24 4 12-8 24-4v39q-12-4-24 4-12-8-24-4z" fill="#fff" stroke="#ffde72" stroke-width="4"/><path d="M32 18v39" stroke="#8065ef" stroke-width="3"/><path d="m17 33 7 5 11-15" fill="none" stroke="#ff862e" stroke-width="4" stroke-linecap="round"/></svg></span>
+      <span class="tLabel">이야기</span>
+    </button>
+    <button id="placeDrawerBtn" class="utilBtn" aria-label="마을 장소 고르기">
+      <span class="tIcon">🏘️</span><span class="tLabel">마을</span>
+    </button>
+    <button id="soundBtn" class="utilBtn" aria-label="소리 끄기" aria-pressed="true">
+      <span class="tIcon" id="soundIcon">🔊</span><span class="tLabel">소리</span>
+    </button>
+  </div>
+  <div id="starBadge" aria-label="모은 별"><span>⭐</span><span id="starCount">0</span></div>
+
+  <!-- 가운데 위: 지금 할 일 한 가지 -->
+  <div id="alertRow">
+    <button id="villainAlertBtn" class="alertPill" aria-label="악당 잡으러 가기">
+      <span class="goalFormulaBadge" id="villainFormula">😈<b>➔</b>⚡</span>
+      <span id="villainText">잡자!</span>
+    </button>
+    <button id="missionAlertBtn" class="alertPill" aria-label="사건 현장으로 출동하기">
+      <span class="goalFormulaBadge"><span id="missionIcon">🔥</span><b>➔</b><span id="missionActionIcon">💦</span></span>
+      <span id="missionText">출동!</span>
+    </button>
+  </div>
+
+  <button id="hornBtn" aria-label="빵빵 경적">📣</button>
+  <div id="storyCue" aria-hidden="true">👇</div>
+
+  <!-- 이야기 도우미 -->
+  <section id="storyHud" aria-label="이야기 도우미" aria-live="polite">
+    <div class="storyHudTop">
+      <div id="storyPortrait"></div>
+      <div id="storyGoalVisual">
+        <span class="gIcon" id="storyGoalTarget">🔥</span>
+        <span class="gArrow">➔</span>
+        <span class="gIcon" id="storyGoalAction">💦</span>
+      </div>
+      <div id="storySpeech"></div>
+    </div>
+    <div id="storySteps"></div>
+    <div id="storyActions">
+      <button id="storyReplayBtn" class="storyHudBtn" aria-label="다시 듣기">🔊</button>
+      <button id="storyHelpBtn" class="storyHudBtn" aria-label="도와줘"><strong>👆</strong><span id="storyHelpTxt">도와줘!</span></button>
+      <button id="storyExitBtn" class="storyHudBtn" aria-label="이야기 그만하고 자유 놀이">✕</button>
+    </div>
+  </section>
+
+  <!-- 이야기 고르기 -->
+  <section id="storyLibrary" class="pickPanel" aria-label="이야기 고르기" aria-modal="true" role="dialog">
+    <div class="pickShelf">
+      <div class="pickHead"><span>📖 이야기 고르기</span><button id="storyShelfClose" class="pickClose" aria-label="닫기">✕</button></div>
+      <div id="storyCards" class="pickGrid"></div>
+    </div>
+  </section>
+
+  <!-- 마을 장소 고르기 -->
+  <section id="cityNavBar" class="pickPanel" aria-label="마을 장소 고르기" aria-modal="true" role="dialog">
+    <div class="pickShelf">
+      <div class="pickHead"><span>🏘️ 어디로 갈까?</span><button id="placeShelfClose" class="pickClose" aria-label="닫기">✕</button></div>
+      <div id="placeCards" class="pickGrid"></div>
+    </div>
+  </section>
+
+  <!-- 아래 조작부 -->
+  <div id="bottomControls">
+    <div id="joyZone" role="group" aria-label="운전 조이스틱"><div id="joyKnob"></div></div>
+    <div id="actionDock">
+      <div id="skillPressCallout" aria-hidden="true"><span>👇</span><span id="calloutTxt">눌러!</span></div>
+      <button id="skillBtn" class="bigToyBtn" aria-label="기술 쓰기">
+        <span class="bIcon" id="skillIcon">💦</span><span class="bTxt" id="skillTxt">물대포</span>
+      </button>
+      <button id="transformBtn" class="bigToyBtn" aria-label="로봇으로 변신">
+        <span class="bIcon" id="transformIcon">🤖</span><span class="bTxt" id="transformTxt">변신</span>
+      </button>
+      <button id="combineBtn" class="bigToyBtn" aria-label="네 대 합체">
+        <span class="bIcon" id="combineIcon">👑</span><span class="bTxt" id="combineTxt">합체</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(async () => {
+'use strict';
+const $ = id => document.getElementById(id);
+const STORAGE_SOUND = 'sihyeon.rescueDispatch.sound';
+function readSoundPref(){
+  try{ return window.localStorage.getItem(STORAGE_SOUND) !== 'off'; }catch{ return true; }
+}
+function showUnavailable(message){
+  const notice = $('loadingNotice');
+  notice.textContent = message;
+  notice.classList.remove('hide');
+}
+
+/* 3D 엔진: 놀이터의 다른 3D 놀이와 같은 three.js r128을 같은 주소(예비 주소 포함)에서 불러온다 */
+function loadScript(url, timeoutMs){
+  return new Promise(resolve => {
+    let done = false;
+    const script = document.createElement('script');
+    const finish = success => {
+      if(done) return;
+      done = true; clearTimeout(timer);
+      script.onload = script.onerror = null;
+      if(!success) script.remove();
+      resolve(success);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    script.src = url; script.async = true;
+    script.onload = () => finish(Boolean(window.THREE));
+    script.onerror = () => finish(false);
+    document.head.appendChild(script);
+  });
+}
+function hasWebGL(){
+  try{
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  }catch{ return false; }
+}
+if(!hasWebGL()){
+  showUnavailable('😢 이 기기에서는 3D 놀이를 열 수 없어요.');
+  return;
+}
+const engineReady = Boolean(window.THREE)
+  || await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 8000)
+  || await loadScript('https://unpkg.com/three@0.128.0/build/three.min.js', 8000);
+if(!engineReady){
+  showUnavailable('📡 인터넷에 연결한 뒤 다시 들어와 주세요.');
+  return;
+}
+const THREE = window.THREE;
+
+// 오래된 태블릿 브라우저용: 둥근 사각형 그리기
+if(typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r){
+    const rad = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + rad, y);
+    this.arcTo(x + w, y, x + w, y + h, rad);
+    this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad);
+    this.arcTo(x, y, x + w, y, rad);
+    this.closePath();
+  };
+}
+
+try {
+/* ============================================================================
+ * 1. 미니어처 도시 스케일, 4대 레스큐 로봇, 8대 랜드마크 건물 & 주차장, 악당 정의
+ * ============================================================================ */
+const UNIT_SCALE = 0.54;
+const COMBINER_SCALE = 0.86;
+const RIVER_Z = 8.0;
+const WEST_BRIDGE_X = -16.0;
+const EAST_BRIDGE_X = 16.0;
+const SKILL_RANGE = 11.5;
+
+const UNIT_KEYS = ['fire', 'police', 'ambu', 'heli'];
+
+const UNITS = {
+  fire: {
+    id:'fire', vehName:'파이어 레스큐', roboName:'파이어 로봇', icon:'🚒',
+    skillIcon:'💦', skillName:'워터 캐논!', skillShort:'물대포', skillColor:'#339AF0',
+    primary:'#E21B1B', secondary:'#FFD21F', accent:'#FFFFFF', dark:'#212529', visor:'#00E5FF',
+    decalText:'119', decalSub:'FIRE RESCUE',
+    startPos: [-18.5, 0, -3.0], startRot: Math.PI / 2,
+    transformCry:'불꽃의 수호자! 파이어 로봇, 변신!',
+    vehicleCry:'파이어 레스큐 소방차 모드, 출동!',
+    selectCry:'파이어 레스큐, 출동 준비 완료!',
+    skillCry:'발사! 슈퍼 아쿠아 워터 캐논!'
+  },
+  police: {
+    id:'police', vehName:'폴리스 패트롤', roboName:'폴리스 로봇', icon:'🚓',
+    skillIcon:'⚡', skillName:'저스티스 빔!', skillShort:'번개', skillColor:'#FFD43B',
+    primary:'#1560D8', secondary:'#FFFFFF', accent:'#FFD43B', dark:'#182438', visor:'#FFE066',
+    decalText:'POLICE', decalSub:'PATROL ★ 02',
+    startPos: [-7.0, 0, -2.2], startRot: 0,
+    transformCry:'정의의 번개! 폴리스 로봇, 변신!',
+    vehicleCry:'폴리스 패트롤카 모드, 추격 개시!',
+    selectCry:'폴리스 패트롤, 언제든 명령만 내려줘!',
+    skillCry:'받아라! 사이렌 썬더 버스터!'
+  },
+  ambu: {
+    id:'ambu', vehName:'메디컬 엔젤', roboName:'메디컬 로봇', icon:'🚑',
+    skillIcon:'💖', skillName:'힐링 웨이브!', skillShort:'치료', skillColor:'#FF6B8B',
+    primary:'#FFFFFF', secondary:'#E21B1B', accent:'#20A93B', dark:'#343A40', visor:'#51CF66',
+    decalText:'➕ 119', decalSub:'AMBULANCE',
+    startPos: [7.0, 0, -2.2], startRot: 0,
+    transformCry:'생명의 빛! 메디컬 로봇, 변신!',
+    vehicleCry:'삐용삐용! 메디컬 구급차 모드!',
+    selectCry:'메디컬 엔젤, 구조 준비 완료!',
+    skillCry:'하트 리페어 에너지 풀 파워!'
+  },
+  heli: {
+    id:'heli', vehName:'스카이 콥터', roboName:'에어로 로봇', icon:'🚁',
+    skillIcon:'🌪️', skillName:'소닉 토네이도!', skillShort:'바람', skillColor:'#63E6BE',
+    primary:'#FFB400', secondary:'#E8590C', accent:'#FFFFFF', dark:'#5C3D14', visor:'#00F5D4',
+    decalText:'AIR-04', decalSub:'SKY RESCUE',
+    startPos: [10.8, 0, -2.2], startRot: 0,
+    transformCry:'창공의 날개! 에어로 로봇, 변신!',
+    vehicleCry:'프로펠러 가동! 스카이 헬리콥터 모드!',
+    selectCry:'스카이 콥터, 상공 정찰 준비 완료!',
+    skillCry:'슈퍼 로터 소닉 토네이도!'
+  },
+  combiner: {
+    id:'combiner', vehName:'레스큐 4총사', roboName:'그랜드 레스큐 킹', icon:'👑',
+    skillIcon:'🌈', skillName:'파이널 버스트!', skillShort:'무지개', skillColor:'#FFD43B',
+    primary:'#E03131', secondary:'#FFD43B', accent:'#1971C2', dark:'#212529', visor:'#FFE066',
+    transformCry:'4대 로봇 슈퍼 합체! 그랜드 레스큐 킹 강림!',
+    skillCry:'필살! 그랜드 레스큐 갤럭시 파이널!'
+  }
+};
+
+const CITY_BUILDINGS = [
+  {
+    id:'fire_st', name:'소방서', icon:'🚒', color:'#F2B279', roofColor:'#C92A2A',
+    bx:-23.5, bz:-3.5, px:-18.8, pz:-3.5, pRot: Math.PI / 2,
+    parkVoice:'삐빅! 소방서 차고지에 멋지게 주차했어요!'
+  },
+  {
+    id:'police_st', name:'경찰서', icon:'🚓', color:'#1971C2', roofColor:'#1864AB',
+    bx:-7.0, bz:-6.2, px:-7.0, pz:-2.3, pRot: 0,
+    parkVoice:'삐빅! 경찰서 본부 주차 완료! 출동 준비 끝!'
+  },
+  {
+    id:'hospital', name:'병원', icon:'🚑', color:'#FFFFFF', roofColor:'#38D9A9',
+    bx:7.5, bz:-6.2, px:7.5, pz:-2.3, pRot: 0,
+    parkVoice:'삐빅! 병원 앞에 안전하게 주차했어요!'
+  },
+  {
+    id:'church', name:'교회', icon:'⛪', color:'#FFE8CC', roofColor:'#D9480F',
+    bx:-9.0, bz:-22.5, px:-9.0, pz:-18.6, pRot: 0,
+    parkVoice:'딩동댕동~ 교회에 도착했어요!'
+  },
+  {
+    id:'school', name:'학교', icon:'🏫', color:'#FFF3BF', roofColor:'#2B8A3E',
+    bx:6.5, bz:-22.5, px:6.5, pz:-18.6, pRot: 0,
+    parkVoice:'땡땡땡! 즐거운 학교에 도착했어요!'
+  },
+  {
+    id:'diner', name:'식당', icon:'🍔', color:'#FF922B', roofColor:'#F03E3E',
+    bx:23.5, bz:-10.0, px:19.0, pz:-10.0, pRot: -Math.PI / 2,
+    parkVoice:'냠냠냠! 맛있는 식당에 주차 완료!'
+  },
+  {
+    id:'my_home', name:'우리집', icon:'🏠', color:'#FFDEEB', roofColor:'#F06595',
+    bx:-16.0, bz:24.5, px:-16.0, pz:20.6, pRot: Math.PI,
+    parkVoice:'딩동! 시현이네 우리집에 도착했어요!'
+  },
+  {
+    id:'friend_hm', name:'친구집', icon:'🏡', color:'#D0EBFF', roofColor:'#339AF0',
+    bx:0.0, bz:24.5, px:0.0, pz:20.6, pRot: Math.PI,
+    parkVoice:'딩동! 단짝 친구네 집에 놀러 왔어요!'
+  }
+];
+
+const MISSION_TEMPLATES = [
+  {
+    id:'m_fire', type:'fire', bestUnit:'fire', icon:'🔥', actionIcon:'💦',
+    title:'출동!',
+    readyTitle:'눌러!',
+    shortPraise:'우와! 불 끄기 대성공! 시현이 최고!',
+    clearCry:'우와! 불 끄기 대성공! 파이어 로봇과 시현이 최고!',
+    pos: new THREE.Vector3(19.5, 0, -4.5), color:'#FF4D4F'
+  },
+  {
+    id:'m_rock', type:'rock', bestUnit:'police', icon:'🪨', actionIcon:'⚡',
+    title:'출동!',
+    readyTitle:'눌러!',
+    shortPraise:'야호! 바위 부수기 대성공! 정말 멋져!',
+    clearCry:'번쩍! 바위를 시원하게 부쉈어요! 시현이 최고!',
+    pos: new THREE.Vector3(-16.0, 0, 2.5), color:'#7950F2'
+  },
+  {
+    id:'m_heal', type:'heal', bestUnit:'ambu', icon:'🐻', actionIcon:'💖',
+    title:'출동!',
+    readyTitle:'눌러!',
+    shortPraise:'반짝반짝! 곰돌이 치료 대성공! 참 잘했어요!',
+    clearCry:'반짝반짝! 아기 곰돌이가 건강해졌어요! 시현이 최고!',
+    pos: new THREE.Vector3(1.5, 0, -16.0), color:'#F06595'
+  },
+  {
+    id:'m_air', type:'air', bestUnit:'heli', icon:'🎈', actionIcon:'🌪️',
+    title:'출동!',
+    readyTitle:'눌러!',
+    shortPraise:'야호! 선물 구출 대성공! 시현이 최고!',
+    clearCry:'야호! 하늘 높이 떠 있던 선물을 구출했어요! 시현이 최고!',
+    pos: new THREE.Vector3(-9.0, 0, 18.0), color:'#20C997'
+  }
+];
+
+const VILLAIN_WAYPOINTS = [
+  new THREE.Vector3(-16, 0, -16),
+  new THREE.Vector3( 16, 0, -16),
+  new THREE.Vector3( 16, 0,   0),
+  new THREE.Vector3( 16, 0,  18),
+  new THREE.Vector3(-16, 0,  18),
+  new THREE.Vector3(-16, 0,   0)
+];
+
+const CONVOY_OFFSETS = [
+  [-2.1, -2.5],
+  [ 2.1, -2.5],
+  [ 0.0, -4.6]
+];
+
+const state = {
+  activeUnit: 'fire',
+  worldState: 'normal',
+  cutsceneUnit: null,
+  cutsceneTimer: 0,
+  cutsceneDuration: 2.25,
+  cutsceneSwapped: false,
+  joyX: 0,
+  joyY: 0,
+  routeQueue: [],
+  chasingVillain: false,
+  autoFireTarget: null,
+  lastParkedId: null,
+  chaseRefresh: 0,
+  destinationName: '',
+  missionSpawnSeq: 0,
+  bannerTimer: null,
+  celebTimer: null,
+  currentMissionIdx: 0,
+  rescueStars: 0,
+  sound: readSoundPref(),
+  audioCtx: null,
+  particles: [],
+  skillStreams: [],
+  lastTime: performance.now()
+};
+
+const unitInstances = {};
+const parkingSpots = [];
+let combinerInstance = null;
+let activeMissionObj = null;
+let villainObj = null;
+let dinerBurgerIcon = null;
+let routeLine = null;
+const sceneryAnim = [];
+const skylineClouds = [];
+const backgroundTraffic = [];
+
+
+/* ============================================================================
+ * 2. Three.js PBR 광택 환경 & 캔버스 데칼/LED 눈동자 텍스처
+ * ============================================================================ */
+const canvas = $('canvas3d');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#4db8ff');
+scene.fog = new THREE.Fog('#4db8ff', 85, 210); // 마을 안은 안개 없이 또렷하게
+
+const app = $('app');
+let pixelRatioCap = 2; // 태블릿 부담을 줄이려고 화소 배율은 최대 2배 (느리면 더 낮춘다)
+const camera = new THREE.PerspectiveCamera(40, (app.clientWidth || 1) / (app.clientHeight || 1), 0.5, 220);
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(pixelRatioCap, window.devicePixelRatio || 1));
+renderer.setSize(app.clientWidth || 1, app.clientHeight || 1, false);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// 색은 칠한 그대로 보여 준다: 영화식 톤매핑(ACES)·흰 환경맵 반사는 장난감 색을 하얗게 바래게 하므로 쓰지 않는다
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputEncoding = THREE.LinearEncoding;
+
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8d99ae, 0.62);
+hemiLight.position.set(0, 45, 0);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(22, 38, 24);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.bias = -0.0006;
+const sc = 26; // 주인공 둘레만 비춰 그림자를 또렷하게
+dirLight.shadow.camera.left = -sc; dirLight.shadow.camera.right = sc;
+dirLight.shadow.camera.top = sc;  dirLight.shadow.camera.bottom = -sc;
+scene.add(dirLight);
+scene.add(dirLight.target);
+
+const worldGroup = new THREE.Group();
+const missionGroup = new THREE.Group();
+const unitsGroup = new THREE.Group();
+const combinerGroup = new THREE.Group();
+const villainGroup = new THREE.Group();
+const fxGroup = new THREE.Group();
+const skillStreamGroup = new THREE.Group();
+scene.add(worldGroup, missionGroup, unitsGroup, combinerGroup, villainGroup, fxGroup, skillStreamGroup);
+
+const animeStudioGroup = new THREE.Group();
+animeStudioGroup.visible = false;
+scene.add(animeStudioGroup);
+let studioCylinder, studioRing1, studioRing2;
+{
+  const cvs = document.createElement('canvas');
+  cvs.width = 512; cvs.height = 256;
+  const ctx = cvs.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#090d16');
+  grad.addColorStop(0.5, '#1b263b');
+  grad.addColorStop(1, '#3a0ca3');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+  for(let i = 0; i < 64; i++){
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,212,59,0.55)' : 'rgba(0,229,255,0.45)';
+    ctx.fillRect(i * 8, 0, 3, 256);
+  }
+  const tex = new THREE.CanvasTexture(cvs);
+  studioCylinder = new THREE.Mesh(
+    new THREE.CylinderGeometry(14, 14, 20, 32, 1, true),
+    new THREE.MeshBasicMaterial({map: tex, side: THREE.BackSide})
+  );
+  studioCylinder.position.y = 6;
+
+  studioRing1 = new THREE.Mesh(
+    new THREE.RingGeometry(1.6, 1.95, 32),
+    new THREE.MeshBasicMaterial({color: 0xffd43b, side: THREE.DoubleSide})
+  );
+  studioRing1.rotation.x = -Math.PI / 2; studioRing1.position.y = 0.08;
+
+  studioRing2 = new THREE.Mesh(
+    new THREE.RingGeometry(2.3, 2.6, 6),
+    new THREE.MeshBasicMaterial({color: 0x00e5ff, side: THREE.DoubleSide})
+  );
+  studioRing2.rotation.x = -Math.PI / 2; studioRing2.position.y = 0.08;
+  animeStudioGroup.add(studioCylinder, studioRing1, studioRing2);
+}
+
+/* 장난감 플라스틱 색: 가벼운 Phong 재질 (환경맵·클리어코트 없음 → 색이 바래지 않고 태블릿에서도 빠르다) */
+function carPaint(hex, opts = {}){
+  const metal = opts.metal ?? 0.15;
+  return new THREE.MeshPhongMaterial({
+    color: new THREE.Color(hex),
+    specular: new THREE.Color(metal > 0.5 ? 0x8a8a8a : 0x2a2a2a),
+    shininess: 20 + (1 - (opts.rough ?? 0.18)) * 50,
+    emissive: new THREE.Color(opts.emissive || hex),
+    emissiveIntensity: opts.glow ?? 0.04
+  });
+}
+/* 빛 계산이 가장 싼 무광 재질 (땅·길·나무·건물 소품) */
+function flatMat(params){
+  const {roughness, metalness, ...rest} = params;
+  return new THREE.MeshLambertMaterial(rest);
+}
+/* 그림책 같은 진한 테두리: 같은 모양을 살짝 키워 뒷면만 어둡게 그린다 */
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({color: 0x1b2430, side: THREE.BackSide});
+OUTLINE_MAT.userData.shared = true;
+function addOutline(mesh, grow = 1.05){
+  const hull = new THREE.Mesh(mesh.geometry, OUTLINE_MAT);
+  hull.scale.setScalar(grow);
+  mesh.add(hull);
+  return mesh;
+}
+const CHROME_MAT = carPaint('#dfe6ee', {rough: 0.08, metal: 0.88});
+const GOLD_MAT   = carPaint('#fcc419', {rough: 0.12, metal: 0.78, glow: 0.12});
+const TIRE_MAT   = flatMat({color: 0x1a1d20, roughness: 0.75, metalness: 0.05});
+const DARK_JOINT = carPaint('#2b3035', {rough: 0.35, metal: 0.45, clearcoat: 0.3});
+const WINDSHIELD = new THREE.MeshPhongMaterial({ // 창문은 어두운 남색으로 차체와 뚜렷이 구분
+  color: 0x12304f, specular: 0x9fd0ff, shininess: 90, emissive: 0x0b2540, emissiveIntensity: 0.35
+});
+
+for(const m of [CHROME_MAT, GOLD_MAT, TIRE_MAT, DARK_JOINT, WINDSHIELD]) m.userData.shared = true;
+
+/* 사건·악당처럼 여러 번 다시 만드는 물체는 지울 때 GPU 자원도 함께 돌려준다 (함께 쓰는 재질은 남김) */
+function disposeTree(root){
+  root.traverse(obj => {
+    obj.geometry?.dispose?.();
+    const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+    for(const m of mats){
+      if(m.userData?.shared) continue;
+      m.map?.dispose?.();
+      m.dispose?.();
+    }
+  });
+}
+function clearGroup(group){
+  while(group.children.length){
+    const child = group.children[0];
+    group.remove(child);
+    disposeTree(child);
+  }
+}
+
+const decalCache = new Map();
+function makeSideDecalMaterial(bgHex, stripeHex, mainText, subText){
+  const key = `${bgHex}:${stripeHex}:${mainText}:${subText}`;
+  if(decalCache.has(key)) return decalCache.get(key);
+  const cvs = document.createElement('canvas');
+  cvs.width = 512; cvs.height = 128;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = stripeHex; ctx.fillRect(0, 82, 512, 32);
+  ctx.font = '900 54px system-ui,-apple-system,sans-serif';
+  const bg = new THREE.Color(bgHex);
+  const lightBody = (bg.r * 0.3 + bg.g * 0.59 + bg.b * 0.11) > 0.6;
+  ctx.fillStyle = lightBody ? '#C92A2A' : '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if(!lightBody){ ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; }
+  ctx.fillText(mainText, 256, 44);
+  ctx.font = '900 22px system-ui,-apple-system,sans-serif';
+  ctx.fillStyle = '#1E293B'; ctx.shadowBlur = 0;
+  ctx.fillText(subText, 256, 98);
+  const tex = new THREE.CanvasTexture(cvs);
+  const mat = new THREE.MeshPhongMaterial({map: tex, specular: 0x222222, shininess: 40});
+  mat.userData.shared = true;
+  decalCache.set(key, mat);
+  return mat;
+}
+
+const faceTexCache = new Map();
+function makeMechaFaceMaterial(visorHex, chinHex){
+  const key = `${visorHex}:${chinHex}`;
+  if(faceTexCache.has(key)) return faceTexCache.get(key);
+  const cvs = document.createElement('canvas');
+  cvs.width = 256; cvs.height = 256;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = '#dee2e6'; ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#101828';
+  ctx.beginPath(); ctx.roundRect(18, 42, 220, 86, 20); ctx.fill();
+  ctx.fillStyle = visorHex; ctx.shadowColor = visorHex; ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.moveTo(36, 70); ctx.lineTo(110, 80); ctx.lineTo(106, 112); ctx.lineTo(36, 102); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(220, 70); ctx.lineTo(146, 80); ctx.lineTo(150, 112); ctx.lineTo(220, 102); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 0;
+  ctx.fillRect(58, 80, 22, 12); ctx.fillRect(176, 80, 22, 12);
+  ctx.strokeStyle = '#495057'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(64, 165); ctx.lineTo(128, 152); ctx.lineTo(192, 165); ctx.stroke();
+  ctx.fillStyle = chinHex;
+  ctx.beginPath(); ctx.roundRect(88, 206, 80, 38, 10); ctx.fill();
+  const tex = new THREE.CanvasTexture(cvs);
+  const mat = flatMat({
+    map: tex, roughness: 0.2, metalness: 0.3,
+    emissive: new THREE.Color(visorHex), emissiveMap: tex, emissiveIntensity: 0.35
+  });
+  mat.userData.shared = true;
+  faceTexCache.set(key, mat);
+  return mat;
+}
+
+function makeFloatingSignSprite(text, bgHex, scaleW = 2.6, scaleH = 0.82){
+  const cvs = document.createElement('canvas');
+  cvs.width = 256; cvs.height = 80;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = bgHex;
+  ctx.beginPath(); ctx.roundRect(6, 6, 244, 68, 28); ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  ctx.font = '900 27px system-ui,-apple-system,sans-serif';
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 41);
+  const tex = new THREE.CanvasTexture(cvs);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, depthTest: false}));
+  spr.scale.set(scaleW, scaleH, 1);
+  return spr;
+}
+
+const activeIndicatorGroup = new THREE.Group();
+let guideArrowMesh = null;
+{
+  const ringOuter = new THREE.Mesh(
+    new THREE.RingGeometry(1.1, 1.32, 32),
+    new THREE.MeshBasicMaterial({color: 0xffd43b, side: THREE.DoubleSide})
+  );
+  ringOuter.rotation.x = -Math.PI / 2; ringOuter.position.y = 0.06;
+
+  const arrowShape = new THREE.Shape();
+  arrowShape.moveTo(0, 0.65); arrowShape.lineTo(0.38, 0.08); arrowShape.lineTo(0.15, 0.08);
+  arrowShape.lineTo(0.15, -0.35); arrowShape.lineTo(-0.15, -0.35); arrowShape.lineTo(-0.15, 0.08);
+  arrowShape.lineTo(-0.38, 0.08); arrowShape.closePath();
+  const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+  arrowGeo.rotateX(-Math.PI / 2);
+  arrowGeo.translate(0, 0.1, 1.85);
+  guideArrowMesh = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({color: 0xff2a55, side: THREE.DoubleSide}));
+
+  const crownMarker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.24, 0.45, 4),
+    new THREE.MeshBasicMaterial({color: 0xff922b})
+  );
+  crownMarker.rotation.x = Math.PI; crownMarker.position.y = 3.1;
+
+  activeIndicatorGroup.add(ringOuter, guideArrowMesh, crownMarker);
+  activeIndicatorGroup.userData = {ringOuter, crownMarker};
+  scene.add(activeIndicatorGroup);
+}
+
+/* ============================================================================
+ * 3. 《시현이네 레스큐 시티》 지형 및 8대 건물·주차장 구축
+ * ============================================================================ */
+function makeParkingPadTexture(label = 'P', borderHex = '#FFD43B'){
+  const cvs = document.createElement('canvas');
+  cvs.width = 256; cvs.height = 256;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+  ctx.beginPath(); ctx.roundRect(12, 12, 232, 232, 28); ctx.fill();
+  ctx.strokeStyle = borderHex; ctx.lineWidth = 14;
+  ctx.strokeRect(24, 24, 208, 208);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 110px system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 128, 132);
+  return new THREE.CanvasTexture(cvs);
+}
+
+function buildRescueCityWorld(){
+  const ground = new THREE.Mesh(
+    new THREE.BoxGeometry(110, 1.0, 110),
+    flatMat({color: 0x46a53e, roughness: 0.8})
+  );
+  ground.position.y = -0.5;
+  ground.receiveShadow = true;
+  worldGroup.add(ground);
+
+  const riverMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(110, 0.14, 6.6),
+    flatMat({color: 0x22b8cf, roughness: 0.15, metalness: 0.1, emissive: 0x1098ad, emissiveIntensity: 0.15})
+  );
+  riverMesh.position.set(0, 0.01, RIVER_Z);
+  worldGroup.add(riverMesh);
+
+  const bankMat = flatMat({color: 0xffe8cc, roughness: 0.8});
+  const bankN = new THREE.Mesh(new THREE.BoxGeometry(110, 0.06, 0.6), bankMat); bankN.position.set(0, 0.02, RIVER_Z - 3.5);
+  const bankS = bankN.clone(); bankS.position.z = RIVER_Z + 3.5;
+  worldGroup.add(bankN, bankS);
+
+  const roadMat = flatMat({color: 0x30363d, roughness: 0.85});
+  const lineMat = new THREE.MeshBasicMaterial({color: 0xffd43b});
+  const walkMat = new THREE.MeshBasicMaterial({color: 0xffffff});
+
+  function addRoadSegment(cx, cz, w, d, isHorizontal){
+    const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), roadMat);
+    r.position.set(cx, 0.03, cz);
+    r.receiveShadow = true;
+    worldGroup.add(r);
+
+    const len = isHorizontal ? w : d;
+    const start = isHorizontal ? cx - w / 2 + 1.5 : cz - d / 2 + 1.5;
+    for(let p = 0; p < len - 2; p += 2.6){
+      const dash = new THREE.Mesh(
+        new THREE.BoxGeometry(isHorizontal ? 1.2 : 0.16, 0.07, isHorizontal ? 0.16 : 1.2),
+        lineMat
+      );
+      dash.position.set(isHorizontal ? start + p : cx, 0.035, isHorizontal ? cz : start + p);
+      worldGroup.add(dash);
+    }
+  }
+
+  function addCrosswalk(cx, cz, isHorizontal){
+    for(let i = -1.2; i <= 1.2; i += 0.6){
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(isHorizontal ? 0.35 : 1.8, 0.075, isHorizontal ? 1.8 : 0.35),
+        walkMat
+      );
+      stripe.position.set(isHorizontal ? cx + i : cx, 0.04, isHorizontal ? cz : cz + i);
+      worldGroup.add(stripe);
+    }
+  }
+
+  addRoadSegment(0, -15, 36, 4.2, true);
+  addRoadSegment(0,   0, 40, 4.4, true);
+  addRoadSegment(0,  17, 38, 4.2, true);
+  addRoadSegment(-16, -7.5, 4.2, 19, false);
+  addRoadSegment( 16, -7.5, 4.2, 19, false);
+  addRoadSegment(  0, -7.5, 4.0, 15, false);
+  addRoadSegment(-16, 14.5, 4.2, 9,  false);
+  addRoadSegment( 16, 14.5, 4.2, 9,  false);
+
+  addCrosswalk(-16, -15, true); addCrosswalk(0, -15, true); addCrosswalk(16, -15, true);
+  addCrosswalk(-16,   0, true); addCrosswalk(0,   0, true); addCrosswalk(16,   0, true);
+  addCrosswalk(-16,  17, true); addCrosswalk(0,  17, true); addCrosswalk(16,  17, true);
+
+  function buildBridge(bx, archColor){
+    const bg = new THREE.Group();
+    bg.position.set(bx, 0, RIVER_Z);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.32, 8.2), roadMat);
+    deck.position.y = 0.22;
+    deck.receiveShadow = true;
+    bg.add(deck);
+
+    const railM = carPaint('#ffffff');
+    const archM = carPaint(archColor);
+    for(const side of [-2.2, 2.2]){
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 8.2), railM);
+      rail.position.set(side, 0.65, 0);
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.22, 10, 24, Math.PI), archM);
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(side, 0.4, 0);
+      bg.add(rail, arch);
+    }
+    worldGroup.add(bg);
+  }
+  buildBridge(WEST_BRIDGE_X, '#ff6b6b');
+  buildBridge(EAST_BRIDGE_X, '#339af0');
+
+  {
+    const mtGroup = new THREE.Group();
+    mtGroup.position.set(-29, 0, -22);
+    const m1 = new THREE.Mesh(new THREE.ConeGeometry(8.5, 13, 7), flatMat({color: 0x2f7d59, roughness: 0.75}));
+    m1.position.set(0, 6.5, 0);
+    const cap1 = new THREE.Mesh(new THREE.ConeGeometry(3.3, 4.8, 7), flatMat({color: 0xffffff}));
+    cap1.position.set(0, 10.6, 0);
+    const m2 = new THREE.Mesh(new THREE.ConeGeometry(6.5, 9.5, 7), flatMat({color: 0x3f9d6e, roughness: 0.75}));
+    m2.position.set(6.5, 4.7, 2.0);
+    const fall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 8.5, 0.4), carPaint('#4dabf7', {glow: 0.35}));
+    fall.position.set(1.5, 4.2, 4.2); fall.rotation.x = -0.35;
+    const sign = makeFloatingSignSprite('⛰️ 푸른 산 폭포', '#2b8a3e');
+    sign.position.set(2, 14.2, 0);
+    mtGroup.add(m1, cap1, m2, fall, sign);
+    worldGroup.add(mtGroup);
+  }
+
+  {
+    const lakeGroup = new THREE.Group();
+    lakeGroup.position.set(25, 0, 21);
+    const beach = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.5, 0.12, 32), bankMat);
+    beach.position.y = 0.02;
+    const water = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.2, 7.2, 0.18, 32),
+      flatMat({color: 0x3bc9db, roughness: 0.12, emissive: 0x15aabf, emissiveIntensity: 0.2})
+    );
+    water.position.y = 0.05;
+    const fountain = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 1.2, 16), CHROME_MAT);
+    fountain.position.y = 0.6;
+    const spout = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.2, 12), carPaint('#e3fafc', {glow: 0.5}));
+    spout.position.y = 1.8;
+    const sign = makeFloatingSignSprite('🦢 호수 공원', '#1098ad');
+    sign.position.set(0, 4.2, 0);
+    lakeGroup.add(beach, water, fountain, spout, sign);
+    worldGroup.add(lakeGroup);
+  }
+
+  for(const b of CITY_BUILDINGS){
+    const bGroup = new THREE.Group();
+    bGroup.position.set(b.bx, 0, b.bz);
+    bGroup.userData.placeId = b.id;
+
+    const mainM = carPaint(b.color, {rough: 0.3});
+    const roofM = carPaint(b.roofColor, {rough: 0.3});
+
+    if(b.id === 'fire_st' || b.id === 'police_st' || b.id === 'hospital'){
+      const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.4, 3.8), mainM);
+      body.position.y = 1.7; body.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.35, 4.1), roofM);
+      roof.position.y = 3.55;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 0.2), WINDSHIELD);
+      door.position.set(0, 1.05, 1.86);
+      bGroup.add(body, roof, door);
+
+      if(b.id === 'fire_st'){
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5.2, 1.4), mainM);
+        tower.position.set(-1.2, 2.6, -0.8);
+        bGroup.add(tower);
+      } else if(b.id === 'police_st'){
+        const star = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.2, 6), GOLD_MAT);
+        star.rotation.x = Math.PI / 2; star.position.set(0, 2.8, 1.95);
+        bGroup.add(star);
+      } else if(b.id === 'hospital'){
+        const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.38, 0.25), carPaint('#ff2a55', {glow: 0.6}));
+        const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.3, 0.25), carPaint('#ff2a55', {glow: 0.6}));
+        c1.position.set(0, 2.7, 1.95); c2.position.copy(c1.position);
+        const hPad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({map: makeParkingPadTexture('H', '#51CF66')}));
+        hPad.position.set(0, 3.78, 0);
+        bGroup.add(c1, c2, hPad);
+      }
+    } else if(b.id === 'church'){
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.8, 3.8), mainM);
+      hall.position.y = 1.4; hall.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.8, 4), roofM);
+      roof.position.y = 3.7; roof.rotation.y = Math.PI / 4;
+      const steeple = new THREE.Mesh(new THREE.BoxGeometry(1.3, 4.8, 1.3), mainM);
+      steeple.position.set(0, 2.4, 1.2);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.2, 4), roofM);
+      spire.position.set(0, 5.9, 1.2); spire.rotation.y = Math.PI / 4;
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 0.18), GOLD_MAT);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.18), GOLD_MAT);
+      crossV.position.set(0, 7.3, 1.2); crossH.position.set(0, 7.45, 1.2);
+      bGroup.add(hall, roof, steeple, spire, crossV, crossH);
+    } else if(b.id === 'school'){
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, 3.2), mainM);
+      wing.position.y = 1.3; wing.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.32, 3.5), roofM);
+      roof.position.y = 2.75;
+      const clockTower = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.0, 1.6), mainM);
+      clockTower.position.set(0, 2.0, 0.8);
+      const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.15, 16), carPaint('#ffffff'));
+      clockFace.rotation.x = Math.PI / 2; clockFace.position.set(0, 3.2, 1.62);
+      bGroup.add(wing, roof, clockTower, clockFace);
+    } else if(b.id === 'diner'){
+      const box = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 3.8), mainM);
+      box.position.y = 1.3; box.castShadow = true;
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 4.2), roofM);
+      awning.position.y = 2.7;
+
+      const burger = new THREE.Group();
+      burger.position.set(0, 3.85, 0);
+      const bunB = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.95, 0.35, 18), carPaint('#f59f00'));
+      const patty = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.28, 18), carPaint('#5c3d14'));
+      patty.position.y = 0.3;
+      const cheese = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 1.7), carPaint('#ffd43b'));
+      cheese.position.y = 0.46;
+      const bunT = new THREE.Mesh(new THREE.SphereGeometry(1.1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), carPaint('#f59f00'));
+      bunT.position.y = 0.48;
+      burger.add(bunB, patty, cheese, bunT);
+      dinerBurgerIcon = burger;
+      bGroup.add(box, awning, burger);
+    } else {
+      const house = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.5, 3.4), mainM);
+      house.position.y = 1.25; house.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.95, 1.8, 4), roofM);
+      roof.position.y = 3.4; roof.rotation.y = Math.PI / 4;
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 0.55), carPaint('#e03131'));
+      chimney.position.set(0.9, 3.4, -0.6);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.45, 0.18), carPaint('#fcc419'));
+      door.position.set(0, 0.72, -1.72);
+      bGroup.add(house, roof, chimney, door);
+    }
+
+    const sign = makeFloatingSignSprite(`${b.icon} ${b.name}`, b.roofColor, 2.9, 0.92);
+    sign.position.set(0, b.id === 'church' ? 8.3 : 5.2, 0);
+    bGroup.add(sign);
+
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(5.6, 6.6, 5.6), new THREE.MeshBasicMaterial({visible: false}));
+    hit.position.y = 3.0;
+    hit.userData.placeId = b.id;
+    bGroup.add(hit);
+    worldGroup.add(bGroup);
+
+    const pPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 2.8),
+      new THREE.MeshBasicMaterial({map: makeParkingPadTexture('P', b.roofColor), transparent: true})
+    );
+    pPad.rotation.x = -Math.PI / 2;
+    pPad.position.set(b.px, 0.045, b.pz);
+    pPad.userData.placeId = b.id;
+    worldGroup.add(pPad);
+
+    parkingSpots.push({...b, padMesh: pPad});
+  }
+
+  const trunkM = flatMat({color: 0x8d5524, roughness: 0.8});
+  const leafM  = flatMat({color: 0x2b8a3e, roughness: 0.6});
+  const treeCoords = [[-22,-15],[22,-15],[-22,5],[22,5],[-24,18],[-8,14],[10,14],[22,-22]];
+  for(const [tx, tz] of treeCoords){
+    const tg = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.2, 8), trunkM); tr.position.y = 0.6;
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), leafM); lf.position.y = 1.65;
+    tg.add(tr, lf); tg.position.set(tx, 0, tz);
+    worldGroup.add(tg);
+  }
+  decorateRescueCity();
+}
+
+function decorateRescueCity(){
+  const planterMat=carPaint('#dff4eb',{rough:0.55,clearcoat:0.2});
+  const lampDark=flatMat({color:0x38465b,metalness:0.35,roughness:0.34});
+  const warm=new THREE.MeshBasicMaterial({color:0xfff2aa});
+  const lampPoints=[[-19,-12],[-12,-12],[12,-12],[19,-12],[-19,-2],[19,-2],
+    [-19,14],[-12,14],[12,14],[19,14],[-3,2],[3,2]];
+  lampPoints.forEach(([x,z],i)=>{
+    const g=new THREE.Group();g.position.set(x,0,z);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.085,.13,3.8,8),lampDark);pole.position.y=1.9;
+    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.53,.3,.30,12),carPaint('#fbd38d'));shade.position.y=3.88;
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),warm);bulb.position.y=3.73;
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:.13,depthWrite:false}));halo.position.y=3.73;
+    g.add(pole,shade,bulb,halo);worldGroup.add(g);
+    sceneryAnim.push({type:'glow',obj:halo,offset:i*.66});
+  });
+  const intersections=[[-16,-15],[0,-15],[16,-15],[-16,0],[16,0],[-16,17],[16,17]];
+  for(const [x,z] of intersections){
+    const g=new THREE.Group();g.position.set(x+2.65,0,z+2.15);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.8,8),lampDark);post.position.y=1.4;
+    const box=new THREE.Mesh(new THREE.BoxGeometry(.68,1.50,.38),lampDark);box.position.y=3.12;
+    const red=new THREE.Mesh(new THREE.SphereGeometry(.20,12,8),carPaint('#fa5252',{glow:.8}));red.position.set(0,3.50,.23);
+    const green=new THREE.Mesh(new THREE.SphereGeometry(.20,12,8),carPaint('#20c997',{glow:.8}));green.position.set(0,2.85,.23);
+    g.add(post,box,red,green);worldGroup.add(g);sceneryAnim.push({type:'traffic',red,green,offset:(x+z)*.13});
+  }
+  const stem=carPaint('#8f6c50',{rough:.8});
+  for(let i=0;i<38;i++){
+    const a=i*2.39996,r=6.0+((i*13)%63)*.29;
+    const x=25+Math.cos(a)*r,z=21+Math.sin(a)*r;
+    if(x>38 || z>34 || z<9 || x<12) continue;
+    const g=new THREE.Group();g.position.set(x,0,z);
+    const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,.38,6),stem);stalk.position.y=.22;
+    const flower=new THREE.Mesh(new THREE.IcosahedronGeometry(.20,0),carPaint(['#ff70ad','#ffce42','#b197fc','#fff3bf'][i%4]));flower.position.y=.45;
+    g.add(stalk,flower);worldGroup.add(g);
+  }
+  for(const b of CITY_BUILDINGS){
+    const g=new THREE.Group();g.position.set(b.bx,0,b.bz);
+    const isPublic=['fire_st','police_st','hospital','school'].includes(b.id);
+    const windowMat=carPaint('#e7f5ff',{rough:.2,metal:.08});
+    for(const side of [-1,1]){
+      const w=new THREE.Mesh(new THREE.BoxGeometry(.68,.80,.09),windowMat);
+      w.position.set(side*1.3,1.55,2.05);g.add(w);
+      const lintel=new THREE.Mesh(new THREE.BoxGeometry(.82,.10,.17),carPaint(b.roofColor));
+      lintel.position.set(side*1.3,2.03,2.08);g.add(lintel);
+    }
+    const name=makeFloatingSignSprite(`${b.icon} ${b.name}`,b.roofColor,2.9,.72);
+    name.position.set(0,isPublic?4.65:4.28,1.4);g.add(name);
+    const step=new THREE.Mesh(new THREE.BoxGeometry(2.5,.10,1),planterMat);step.position.set(0,.08,2.5);g.add(step);
+    worldGroup.add(g);
+  }
+  const trafficColors=['#ff922b','#5c7cfa','#f06595'];
+  const trafficRoutes=[
+    [[-16,-15],[0,-15],[16,-15],[16,0],[0,0],[-16,0]],
+    [[-16,17],[0,17],[16,17],[16,0],[16,-15],[0,-15],[-16,-15],[-16,0]],
+    [[0,-15],[0,0],[-16,0],[-16,17],[0,17],[16,17],[16,0]]
+  ];
+  for(let i=0;i<3;i++){
+    const g=new THREE.Group();
+    detailBox(g,1.10,.52,1.62,0,.53,0,carPaint(trafficColors[i]));
+    detailBox(g,.9,.4,.85,0,.98,-.1,carPaint('#b2f2ff'));
+    for(const x of [-.52,.52])for(const z of [-.47,.49]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.18,12),TIRE_MAT);
+      w.rotation.z=Math.PI/2;w.position.set(x,.26,z);g.add(w);
+    }
+    g.scale.setScalar(.68);
+    const route=trafficRoutes[i].map(([x,z])=>new THREE.Vector3(x,0,z));
+    g.position.copy(route[0]);worldGroup.add(g);
+    backgroundTraffic.push({obj:g,route,next:1,speed:2.6+i*.4,heading:0});
+  }
+  for(let i=0;i<8;i++){
+    const puff=new THREE.Group();
+    const white=new THREE.MeshLambertMaterial({color:i%2?'#ffffff':'#f1fbff',transparent:true,opacity:.87});
+    for(let j=0;j<3;j++){
+      const ball=new THREE.Mesh(new THREE.SphereGeometry(1.0,12,9),white);
+      ball.scale.set(1.2-j*.12,.55+j*.1,.63);ball.position.set((j-1)*1.12,j===1?.35:0,0);
+      puff.add(ball);
+    }
+    puff.position.set(-37+i*11.7,15+(i%3)*3,-28-(i%2)*11);
+    worldGroup.add(puff);skylineClouds.push({obj:puff,x:puff.position.x,drift:.25+i*.05});
+  }
+  const fire= new THREE.Group();fire.position.set(-23.5,0,-3.5);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.55,.85,.35),carPaint('#e03131'));box.position.set(2.1,.44,2.1);
+  const reel = new THREE.Mesh(new THREE.TorusGeometry(.30,.10,7,16),carPaint('#ffd43b'));reel.position.set(2.1,.5,2.34);
+  fire.add(box,reel);worldGroup.add(fire);
+  const hospital=new THREE.Group();hospital.position.set(7.5,0,-6.2);
+  const medSign=makeFloatingSignSprite('♥ 응급 치료','#f06595',1.8,.54);medSign.position.set(0,2.3,2.18);
+  hospital.add(medSign);worldGroup.add(hospital);
+}
+
+/* ============================================================================
+ * 🎬 레스큐 그림 동화 엔진 (조이스틱 만져도 끊김 없음 + 「도와줘」 원탭 즉시 진행)
+ * ============================================================================ */
+const TALES = [
+ {id:'fire',title:'불이야! 소방차',short:'불이야',icon:'fire',tone:'#ffddd5',unit:'fire',
+  intro:'시현아! 식당에서 연기가 올라오네. 파이어 레스큐와 함께 출동하자!',
+  beats:[{type:'place',id:'fire_st',line:'먼저 소방서에 들러서 소방차를 준비하자!',voice:'fire'},
+         {type:'mission',id:0,line:'어머, 식당에 불이 났어! 물대포로 불을 꺼줄래?',voice:'guide',tip:'번쩍이는 물대포 버튼을 눌러봐!'},
+         {type:'place',id:'diner',line:'불을 껐어! 식당에 가서 모두 괜찮은지 살펴보자!',voice:'fire'}],end:'멋지다! 소방차가 마을을 지켰어!' },
+ {id:'bear',title:'아기 곰돌이 구조',short:'곰돌이',icon:'bear',tone:'#ffe5ef',unit:'ambu',
+  intro:'시현아, 학교에서 아기 곰돌이가 도움을 기다리고 있대!',
+  beats:[{type:'place',id:'hospital',line:'구급차 출발! 병원에서 치료 도구를 챙기자!',voice:'medic'},
+         {type:'mission',id:2,line:'곰돌이가 보인다! 하트 치료 버튼을 눌러주자!',voice:'medic',tip:'번쩍이는 하트 버튼을 눌러봐!'},
+         {type:'place',id:'friend_hm',line:'이제 곰돌이를 친구 집까지 데려다주자!',voice:'guide'}],end:'곰돌이가 다시 웃고 있어! 시현이 덕분이야!' },
+ {id:'bridge',title:'다리를 지켜라',short:'큰 바위',icon:'rock',tone:'#e4deff',unit:'police',
+  intro:'큰 바위가 다리를 막았어! 경찰차가 필요해!',
+  beats:[{type:'place',id:'police_st',line:'경찰서에서 사이렌을 켜고 출발하자!',voice:'police'},
+         {type:'mission',id:1,line:'다리 앞에 바위가 있어! 번개 기술을 써 보자!',voice:'police',tip:'번쩍이는 번개 버튼을 눌러봐!'},
+         {type:'place',id:'school',line:'길이 열렸어! 학교에 들러 친구들에게 알려주자!',voice:'guide'}],end:'안전한 길이 되었어. 경찰차 최고!' },
+ {id:'balloon',title:'날아간 선물',short:'풍선',icon:'balloon',tone:'#dcf7e5',unit:'heli',
+  intro:'어머! 바람에 친구의 선물 풍선이 날아가 버렸어!',
+  beats:[{type:'place',id:'hospital',line:'헬리콥터야, 병원 헬기장에서 출동 준비!',voice:'pilot'},
+         {type:'mission',id:3,line:'풍선을 찾았다! 바람 기술로 선물을 잡아보자!',voice:'pilot',tip:'번쩍이는 바람 버튼을 눌러봐!'},
+         {type:'place',id:'my_home',line:'선물을 찾았어! 시현이네 집으로 돌아가자!',voice:'guide'}],end:'선물 구출 대성공! 하늘에서도 멋진 구조였어!' },
+ {id:'bubble',title:'뽀글 대장의 장난',short:'뽀글대장',icon:'ufo',tone:'#f0deff',unit:'police',
+  intro:'으히히! 뽀글 대장이 이상한 UFO를 타고 나타났어!',
+  beats:[{type:'place',id:'police_st',line:'경찰차야! 뽀글 대장을 찾으러 경찰서에서 출발!',voice:'police'},
+         {type:'villain',id:'bubble',line:'뽀글뽀글! 내가 선물을 가져간다! 으히히!',voice:'bubble',tip:'경찰차의 번개 버튼을 눌러 장난을 멈춰줘!'},
+         {type:'place',id:'friend_hm',line:'선물을 되찾았어! 친구 집으로 배달하자!',voice:'guide'}],end:'뽀글 대장이 도망갔어! 친구가 정말 좋아해!' },
+ {id:'speed',title:'씽씽 도둑 잡기',short:'씽씽도둑',icon:'speed',tone:'#ffebcd',unit:'police',
+  intro:'쌩! 씽씽 도둑이 길을 달리고 있어! 같이 쫓아가자!',
+  beats:[{type:'place',id:'diner',line:'식당 앞에서 악당의 흔적을 발견했어!',voice:'guide'},
+         {type:'villain',id:'speed',line:'히히! 나처럼 빨리 달릴 수 있을까?',voice:'speed',tip:'번쩍이는 번개 버튼으로 도둑을 멈춰보자!'},
+         {type:'place',id:'police_st',line:'야호! 경찰서로 돌아가 사건을 마무리하자!',voice:'police'}],end:'빠른 도둑도 레스큐 팀에게는 안 되네!' },
+ {id:'cloud',title:'먹구름을 쫓아라',short:'먹구름',icon:'cloud',tone:'#d4f4fc',unit:'heli',
+  intro:'하늘에 수상한 먹구름이 나타났어! 마을을 도와주자!',
+  beats:[{type:'place',id:'school',line:'학교 친구들이 하늘을 가리키고 있어!',voice:'guide'},
+         {type:'villain',id:'cloud',line:'부웅! 비바람을 맞아라! 하하하!',voice:'cloud',tip:'헬리콥터 바람 기술 버튼을 눌러봐!'},
+         {type:'place',id:'my_home',line:'구름이 멀리 갔어! 우리 집에 돌아가자!',voice:'pilot'}],end:'와! 하늘이 다시 맑아졌어!' },
+ {id:'mecha',title:'쿵쿵이 로봇 소동',short:'쿵쿵로봇',icon:'robot',tone:'#e3e1ff',unit:'fire',
+  intro:'쿵쿵! 엄청 큰 쿵쿵이 로봇이 다리를 지나가고 있어!',
+  beats:[{type:'place',id:'fire_st',line:'우선 소방서에서 레스큐 팀을 모으자!',voice:'fire'},
+         {type:'villain',id:'mecha',line:'쿵쿵! 날 막을 수 있을까? 으하하!',voice:'mecha',tip:'번쩍이는 기술 버튼이나 도와줘를 눌러봐!'},
+         {type:'place',id:'hospital',line:'휴! 도시는 안전해졌어! 병원에 안부를 전하자!',voice:'medic'}],end:'레스큐 팀이 쿵쿵이를 물리쳤어! 시현이 최고!' }
+];
+const story = {active:false,book:0,beatIndex:-1,beat:null,stage:'off',automatic:true,
+  stageAt:0,tipLevel:0,journeyRetry:0,paused:false,lastLine:'',lastSpeaker:'guide',ticket:0,
+  hintTarget:null,awaitedEvent:null,playlistCount:0,assistPending:false};
+
+const ICONS = {
+ fire:'<rect x="13" y="30" width="71" height="29" rx="9" fill="#eb3b46"/><rect x="23" y="21" width="25" height="22" rx="4" fill="#ff5964"/><rect x="27" y="24" width="16" height="11" fill="#c6f4ff"/><rect x="47" y="12" width="35" height="6" rx="2" fill="#dfe9ed"/><path d="M52 12v-5m8 5v-5m8 5v-5m8 5v-5" stroke="#9baab8" stroke-width="3"/><circle cx="33" cy="59" r="10" fill="#343b48"/><circle cx="71" cy="59" r="10" fill="#343b48"/><circle cx="33" cy="59" r="5" fill="#dfe9ff"/><circle cx="71" cy="59" r="5" fill="#dfe9ff"/>',
+ bear:'<circle cx="28" cy="23" r="11" fill="#bb7a45"/><circle cx="72" cy="23" r="11" fill="#bb7a45"/><circle cx="50" cy="43" r="31" fill="#c58b53"/><circle cx="38" cy="39" r="5" fill="#242424"/><circle cx="63" cy="39" r="5" fill="#242424"/><ellipse cx="50" cy="55" rx="13" ry="11" fill="#ffe6b4"/><circle cx="50" cy="52" r="5" fill="#443023"/><path d="M43 62q7 7 14 0" stroke="#443023" stroke-width="3" fill="none"/>',
+ rock:'<path d="M14 57 27 30 50 20 77 32 86 61 61 74 29 70Z" fill="#8975b6" stroke="#5c4f85" stroke-width="4"/><path d="m27 30 32 21 18-19M59 51l2 23" stroke="#ccb8fa" fill="none" stroke-width="4"/>',
+ balloon:'<path d="M49 62Q11 37 26 14q24-26 47 0 14 26-23 48" fill="#ff697d"/><path d="M50 60 48 86" stroke="#725d63" stroke-width="3"/><rect x="41" y="82" width="17" height="11" rx="2" fill="#ffc84e"/><path d="M41 86h17" stroke="#fff" stroke-width="3"/>',
+ ufo:'<ellipse cx="50" cy="48" rx="41" ry="15" fill="#7a56db"/><path d="M27 44q3-35 23-35t23 35" fill="#b7a0fa"/><ellipse cx="50" cy="49" rx="39" ry="9" fill="#aa84ff"/><circle cx="25" cy="50" r="5" fill="#ffe54f"/><circle cx="50" cy="54" r="5" fill="#67effa"/><circle cx="75" cy="50" r="5" fill="#ffe54f"/><circle cx="40" cy="31" r="5" fill="#473184"/><circle cx="60" cy="31" r="5" fill="#473184"/><path d="M41 39q9 7 18 0" stroke="#473184" stroke-width="3" fill="none"/>',
+ speed:'<rect x="10" y="37" width="80" height="26" rx="12" fill="#ff843a"/><path d="M29 37 42 19h28l11 18" fill="#ffb66d"/><rect x="46" y="24" width="20" height="13" rx="3" fill="#b0e8ff"/><circle cx="28" cy="63" r="11" fill="#3f394a"/><circle cx="75" cy="63" r="11" fill="#3f394a"/><path d="M17 18 6 23m16-10-15 0" stroke="#ff843a" stroke-width="5" stroke-linecap="round"/>',
+ cloud:'<path d="M25 66Q5 64 10 45q4-15 20-16 2-19 23-19 19 0 23 19 21 1 20 19-1 17-20 18z" fill="#91a5d9"/><circle cx="39" cy="43" r="5" fill="#273557"/><circle cx="65" cy="43" r="5" fill="#273557"/><path d="M42 55q10 8 20 0" fill="none" stroke="#273557" stroke-width="3"/><path d="M30 73l-7 13m30-13-7 13m30-13-7 13" stroke="#36bde5" stroke-width="5" stroke-linecap="round"/>',
+ robot:'<rect x="24" y="27" width="52" height="43" rx="9" fill="#7850bb"/><rect x="30" y="12" width="40" height="27" rx="8" fill="#6653a8"/><rect x="38" y="23" width="9" height="6" rx="2" fill="#79f4ff"/><rect x="55" y="23" width="9" height="6" rx="2" fill="#79f4ff"/><path d="M24 40 11 52m65-12 13 12M36 70 32 84m31-14 5 14" stroke="#ffd052" stroke-width="12" stroke-linecap="round"/>',
+
+ police:'<path d="M15 50 26 34h49l10 16v17H15z" fill="#226fcb"/><rect x="33" y="25" width="36" height="17" rx="6" fill="#def3ff"/><path d="M41 25v-7h18v7" fill="#ef476f"/><rect x="38" y="17" width="24" height="7" rx="3" fill="#f96868"/><circle cx="31" cy="67" r="11" fill="#2b3340"/><circle cx="72" cy="67" r="11" fill="#2b3340"/><circle cx="31" cy="67" r="5" fill="#ddd"/><circle cx="72" cy="67" r="5" fill="#ddd"/>',
+ ambu:'<rect x="14" y="27" width="74" height="39" rx="8" fill="#fafafa" stroke="#e85d7f" stroke-width="4"/><rect x="23" y="34" width="17" height="13" fill="#b0e6ff"/><path d="M59 37v21m-11-10h22" stroke="#e82e5f" stroke-width="6"/><circle cx="31" cy="68" r="10" fill="#313944"/><circle cx="72" cy="68" r="10" fill="#313944"/><rect x="40" y="23" width="16" height="5" rx="2" fill="#ec668c"/>',
+ heli:'<path d="M16 44q-1-18 25-21 24-1 30 19l2 14H24z" fill="#ffb400"/><path d="M35 26q25-2 28 21H25q0-16 10-21" fill="#bdeff6"/><rect x="72" y="36" width="23" height="7" rx="3" fill="#e8590c"/><path d="M47 22V12m-28 0h54" stroke="#b3bcce" stroke-width="6" stroke-linecap="round"/><path d="M24 61h50M30 61v-9m38 9v-9" stroke="#3d4960" stroke-width="5"/>',
+ school:'<rect x="12" y="29" width="76" height="56" fill="#f6da71"/><path d="M10 30 50 11l40 19" fill="none" stroke="#41a278" stroke-width="9" stroke-linejoin="round"/><rect x="44" y="59" width="15" height="26" fill="#8dbae7"/><rect x="22" y="40" width="14" height="13" fill="#c2eaff"/><rect x="65" y="40" width="14" height="13" fill="#c2eaff"/>',
+ church:'<rect x="20" y="37" width="60" height="48" rx="3" fill="#ffca8a"/><path d="m15 40 35-20 35 20" fill="none" stroke="#c76a41" stroke-width="9"/><rect x="43" y="49" width="14" height="36" fill="#fff"/><path d="M50 17V4m-8 6h16" stroke="#f7c24f" stroke-width="6"/>',
+ diner:'<rect x="16" y="35" width="70" height="45" rx="5" fill="#ffa64f"/><rect x="17" y="30" width="68" height="13" rx="5" fill="#f55a60"/><rect x="27" y="48" width="23" height="20" fill="#b8f3ff"/><rect x="58" y="51" width="18" height="29" fill="#fff4d4"/><path d="M29 27q20-28 43 0" stroke="#f3c658" stroke-width="10" stroke-linecap="round" fill="none"/>',
+ hospital:'<rect x="16" y="26" width="69" height="59" rx="5" fill="#f4ffff" stroke="#70c6bb" stroke-width="4"/><path d="M52 34v26M39 47h26" stroke="#f44873" stroke-width="9"/><rect x="26" y="68" width="16" height="17" fill="#bee9ff"/><rect x="57" y="68" width="16" height="17" fill="#bee9ff"/>',
+ friend_hm:'<path d="m12 46 38-33 38 33v38H12z" fill="#a8ddff"/><path d="m8 45 42-38 42 38" stroke="#3f91ca" stroke-width="9" fill="none"/><rect x="42" y="58" width="16" height="26" fill="#ffe9c6"/><circle cx="74" cy="64" r="7" fill="#f8d764"/>',
+ home:'<path d="m12 42 38-30 38 30v44H12z" fill="#ffb1cd"/><path d="m7 41 43-35 43 35" fill="none" stroke="#d45993" stroke-width="9" stroke-linecap="round"/><rect x="43" y="55" width="16" height="31" fill="#ab70db"/><rect x="19" y="45" width="17" height="15" fill="#d9f7ff"/>'
+};
+function storySvg(id){return `<svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${ICONS[id]||ICONS.home}</svg>`;}
+function storyVoice(line,speaker='guide'){
+ story.lastLine=line;story.lastSpeaker=speaker;
+ if(story.active){$('storySpeech').textContent=line;}
+ speak(line,speaker);
+}
+function storyFocus(buttonId,icon='👇'){
+ document.querySelectorAll('.storyGlow').forEach(el=>el.classList.remove('storyGlow'));
+ if(buttonId){const b=$(buttonId);if(b)b.classList.add('storyGlow');}
+ $('storyCue').textContent=icon;
+ $('storyCue').classList.toggle('on',!!buttonId && story.active && !story.paused && state.skillStreams.length===0);
+ if(buttonId){
+   const el=$(buttonId);
+   if(el){const r=el.getBoundingClientRect();$('storyCue').style.left=(r.left+r.width/2)+'px';
+     // 위쪽 도우미 판의 버튼이면 화살표를 버튼 아래에, 아래쪽 버튼이면 버튼 위에 둔다
+     $('storyCue').style.top=(r.top<160?r.bottom+8:r.top-56)+'px';}
+ }
+ story.hintTarget=buttonId;
+}
+
+function updateStoryGoalIcons(){
+ const tale = TALES[story.book];
+ if(!tale) return;
+ const beat = story.beat;
+ const unitSpec = UNITS[tale.unit] || UNITS[state.activeUnit];
+ let targetIcon = unitSpec.icon;
+ let actionIcon = unitSpec.skillIcon;
+ if(story.stage === 'intro'){
+   targetIcon = unitSpec.icon;
+   actionIcon = '🚀';
+ } else if(story.stage === 'finished'){
+   targetIcon = '⭐';
+   actionIcon = '🎉';
+ } else if(beat){
+   if(beat.type === 'place'){
+     const place = CITY_BUILDINGS.find(p => p.id === beat.id);
+     targetIcon = place ? place.icon : '🏠';
+     actionIcon = '🅿️';
+   } else if(beat.type === 'mission'){
+     const mSpec = MISSION_TEMPLATES[beat.id % MISSION_TEMPLATES.length];
+     targetIcon = mSpec.icon;
+     actionIcon = mSpec.actionIcon;
+   } else if(beat.type === 'villain'){
+     targetIcon = '😈';
+     actionIcon = unitSpec.skillIcon;
+   }
+ }
+ $('storyGoalTarget').textContent = targetIcon;
+ $('storyGoalAction').textContent = actionIcon;
+}
+
+function renderStoryHud(){
+ $('storyHud').classList.toggle('show',story.active);
+ $('storyLaunch').classList.toggle('inStory',story.active);
+ document.body.classList.toggle('storyPlaying',story.active);
+ if(!story.active) return;
+ const tale=TALES[story.book],beat=story.beat;
+ $('storyPortrait').innerHTML=storySvg(beat?.type==='villain'?({bubble:'ufo',speed:'speed',cloud:'cloud',mecha:'robot'}[beat.id]):beat?.type==='mission'?({0:'fire',1:'rock',2:'bear',3:'balloon'}[beat.id]):tale.icon);
+ updateStoryGoalIcons();
+ $('storyHelpTxt').textContent=story.stage==='finished'?'다음 이야기':'도와줘!';
+ $('storySteps').innerHTML=tale.beats.map((_,i)=>`<i class="${i<story.beatIndex?'done':i===story.beatIndex?'now':''}"></i>`).join('');
+}
+function showStoryLibrary(){
+ $('cityNavBar').classList.remove('open');
+ $('storyLibrary').classList.add('open');
+}
+function hideStoryLibrary(){ $('storyLibrary').classList.remove('open'); }
+function storyPause(text='도와줘 버튼을 누르면 바로 출발해!'){
+ if(!story.active||story.stage==='finished')return;
+ story.paused=true;
+ clearRoute();
+ storyFocus('storyHelpBtn','👉');
+ storyVoice(text,'guide');renderStoryHud();
+}
+function storyEnd(resetWorld=true){
+ story.ticket++;
+ story.active=false;story.paused=false;story.stage='off';story.beat=null;story.awaitedEvent=null;
+ storyFocus(null);clearRoute();
+ if(resetWorld){
+   clearGroup(missionGroup);
+   activeMissionObj=null;state.missionSpawnSeq++;state.currentMissionIdx=0;spawnActiveMission(0);
+   buildVillainMecha('mecha');
+ }
+ hideStoryLibrary();renderStoryHud();
+ stopSpeech();
+ showBanner('🚗 자유롭게 마을을 여행해요!',1700);
+}
+function storyActor(){return state.worldState==='combined'?combinerInstance:unitInstances[state.activeUnit];}
+function storyRoute(dest,label,heli=false){
+ clearRoute();state.lastParkedId=null;
+ const a=storyActor();state.routeQueue=buildSmartRoute(a.pos,dest,heli);
+ state.destinationName=label;refreshRouteVisual();
+}
+function startStory(index,fromPlaylist=false){
+ if(!['normal','combined'].includes(state.worldState))return;
+ if(story.active)storyEnd(false);
+ const tale=TALES[index]; if(!tale)return;
+ hideStoryLibrary();
+ $('cityNavBar').classList.remove('open');
+ if(state.worldState==='combined')uncombineToFourUnits(tale.unit);
+ story.active=true;story.book=index;story.beatIndex=-1;story.beat=null;story.stage='intro';
+ if(!fromPlaylist)story.playlistCount=0;
+ story.paused=false;story.tipLevel=0;story.assistPending=false;story.ticket++;story.stageAt=performance.now();
+ story.awaitedEvent=null;story.automatic=true;
+ state.joyX=0;state.joyY=0;$('joyKnob').style.transform='translate(0,0)';
+ selectActiveUnit(tale.unit,false);
+ state.missionSpawnSeq++;clearGroup(missionGroup);activeMissionObj=null;
+ buildVillainMecha('mecha');villainGroup.visible=false;
+ storyVoice(tale.intro,'guide');
+ showBanner('📖 '+tale.title,2000);playFanfare(true);
+ renderStoryHud();storyFocus('storyHelpBtn','👉');
+ story.stageAt=performance.now();
+}
+function storyAdvance(){
+ if(!story.active||story.paused||!['normal','combined'].includes(state.worldState))return;
+ story.beatIndex++;const tale=TALES[story.book];
+ if(story.beatIndex>=tale.beats.length){
+   story.stage='finished';story.stageAt=performance.now();story.beat=null;story.awaitedEvent=null;
+   clearRoute();storyFocus('storyHelpBtn','🎉');
+   storyVoice(tale.end+' 참 잘했어!','guide');
+   triggerCelebrationOverlay('🏆', UNITS[tale.unit].icon, '📖 이야기 대성공! ⭐');
+   playMegaFanfare();renderStoryHud();return;
+ }
+ const beat=tale.beats[story.beatIndex];story.beat=beat;story.stage='moving';story.stageAt=performance.now();
+ villainGroup.visible=(beat.type==='villain');
+ story.tipLevel=0;story.journeyRetry=0;story.awaitedEvent=null;story.assistPending=false;
+ if(state.activeUnit!==tale.unit){selectActiveUnit(tale.unit,false);}
+ if(beat.type==='place'){
+   const spot=parkingSpots.find(p=>p.id===beat.id);
+   if(!spot){storyAdvance();return;}
+   storyRoute(new THREE.Vector3(spot.px,0,spot.pz),spot.name,tale.unit==='heli');
+ }else if(beat.type==='mission'){
+   state.currentMissionIdx=beat.id;spawnActiveMission(beat.id);
+   storyRoute(activeMissionObj.spec.pos,'구조 현장',tale.unit==='heli');
+ }else if(beat.type==='villain'){
+   buildVillainMecha(beat.id);villainGroup.visible=true;
+   clearRoute();state.chasingVillain=true;state.chaseRefresh=0;
+ }
+ storyVoice(beat.line,beat.voice||'guide');
+ storyFocus(null);renderStoryHud();
+}
+function storyActionArrived(silent=false){
+ if(!story.active||story.paused||story.stage!=='moving')return;
+ const beat=story.beat;
+ if(beat.type==='place'){
+   story.stage='celebrate';story.stageAt=performance.now();clearRoute();
+   playTone(680,.15,'triangle',880);
+   const target=CITY_BUILDINGS.find(p=>p.id===beat.id);
+   if(target) spawnBurst(target.px, 1.4, target.pz, target.roofColor, 26);
+   storyVoice((target?.name||'목적지')+' 도착! 참 잘했어!','guide');
+   storyFocus(null);
+ } else {
+   story.stage='action';story.stageAt=performance.now();story.assistPending=false;clearRoute();
+   if(!silent){
+     const tip=beat.tip||'반짝이는 기술 버튼을 눌러봐!';
+     storyVoice(tip,'guide');
+     storyFocus('skillBtn','👇');
+   }
+ }
+ renderStoryHud();
+}
+function storyOnSolved(kind){
+ if(!story.active||!story.beat||!['moving','action'].includes(story.stage)||story.beat.type!==kind)return false;
+ story.stage='celebrate';story.stageAt=performance.now();story.awaitedEvent=null;story.assistPending=false;
+ $('storySpeech').textContent=kind==='mission'?'우와! 구조 대성공! 다음 장소로 출발!':'야호! 악당의 장난을 멈췄어!';
+ storyFocus(null);renderStoryHud();return true;
+}
+
+function storyWarpNearTarget(actor, targetPos, stopDist = 4.2){
+ const dx = actor.pos.x - targetPos.x, dz = actor.pos.z - targetPos.z;
+ const len = Math.hypot(dx, dz) || 1;
+ actor.pos.set(targetPos.x + (dx / len) * stopDist, 0, targetPos.z + (dz / len) * stopDist);
+ actor.heading = Math.atan2(targetPos.x - actor.pos.x, targetPos.z - actor.pos.z);
+ actor.speed = 0;
+ if(actor.container){
+   actor.container.position.copy(actor.pos);
+   actor.container.rotation.y = actor.heading;
+ }
+ spawnBurst(actor.pos.x, 1.5, actor.pos.z, '#ffd43b', 18);
+}
+
+// ★ 「도와줘」 원탭: 음성 겹침이나 화살표 잔상 없이 즉시 이동+발사까지 깔끔하게 처리! ★
+function storyHint(){
+ if(!story.active)return;
+ if(state.skillStreams.length > 0) return; // 이미 필살기 발사 중이면 대기
+
+ const tale = TALES[story.book];
+ if(story.paused){
+   story.paused=false;
+   story.stageAt=performance.now();
+   if(state.worldState==='combined')uncombineToFourUnits(tale.unit);
+   if(state.activeUnit!==tale.unit)selectActiveUnit(tale.unit,false);
+   renderStoryHud();
+ }
+
+ if(story.stage==='finished'){
+   story.playlistCount++; startStory((story.book+1)%TALES.length,true);return;
+ }
+ if(story.stage==='intro'){storyAdvance();return;}
+ if(story.stage==='celebrate'){storyAdvance();return;}
+
+ if(story.stage==='moving'){
+   const b = story.beat;
+   if(!b){storyAdvance();return;}
+   const actor = storyActor();
+   clearRoute();
+   if(b.type==='place'){
+     const p = parkingSpots.find(s=>s.id===b.id);
+     if(p){
+       actor.pos.set(p.px, 0, p.pz);
+       actor.heading = p.pRot;
+       if(actor.container){actor.container.position.copy(actor.pos);actor.container.rotation.y=actor.heading;}
+     }
+     storyActionArrived(false);
+     return;
+   } else if(b.type==='mission'){
+     if(!activeMissionObj){state.currentMissionIdx=b.id;spawnActiveMission(b.id);}
+     if(activeMissionObj){
+       storyWarpNearTarget(actor, activeMissionObj.spec.pos, 4.2);
+       storyActionArrived(true); // 중간 안내 음성 생략하고 바로 필살기 발사!
+       storyFocus(null);
+       fireActiveSkill('mission');
+     }
+     return;
+   } else if(b.type==='villain'){
+     if(!villainObj || villainObj.state!=='patrol'){buildVillainMecha(b.id);villainGroup.visible=true;}
+     if(villainObj){
+       storyWarpNearTarget(actor, villainObj.pos, 4.2);
+       storyActionArrived(true);
+       storyFocus(null);
+       fireActiveSkill('villain');
+     }
+     return;
+   }
+ }
+
+ if(story.stage==='action'){
+   if((state.worldState!=='normal'&&state.worldState!=='combined')||story.assistPending)return;
+   story.assistPending=true;setTimeout(()=>{story.assistPending=false;},700);
+   const b=story.beat;
+   const actor = storyActor();
+   storyFocus(null);
+   if(b.type==='mission'){
+     if(activeMissionObj && actor.pos.distanceTo(activeMissionObj.spec.pos) > SKILL_RANGE){
+       storyWarpNearTarget(actor, activeMissionObj.spec.pos, 4.2);
+     }
+     fireActiveSkill('mission');
+   } else if(b.type==='villain'){
+     if(villainObj && actor.pos.distanceTo(villainObj.pos) > SKILL_RANGE){
+       storyWarpNearTarget(actor, villainObj.pos, 4.2);
+     }
+     fireActiveSkill('villain');
+   }
+ }
+}
+
+function storyTick(dt){
+ if(!story.active||story.paused||!['normal','combined'].includes(state.worldState))return;
+ const elapsed=(performance.now()-story.stageAt)/1000;
+ if(story.stage==='finished'){
+   if(story.automatic && elapsed>5.5){
+     if(story.playlistCount<TALES.length-1){story.playlistCount++;startStory((story.book+1)%TALES.length,true);}
+     else {showStoryLibrary();story.automatic=false;renderStoryHud();}
+   }
+   return;
+ }
+ if(story.stage==='intro'){
+   if(elapsed>2.5)storyAdvance();return;
+ }
+ if(story.stage==='celebrate'){
+   if(elapsed>2.4 && state.skillStreams.length===0)storyAdvance();return;
+ }
+ if(story.stage==='moving'){
+   const beat=story.beat;if(!beat)return;
+   const actor=storyActor();
+   const to=beat.type==='place'?parkingSpots.find(p=>p.id===beat.id):
+       beat.type==='mission'?activeMissionObj?.spec:villainObj;
+   if(!to)return;
+   const target=to.pos||new THREE.Vector3(to.px,0,to.pz);
+   const dist=Math.hypot(actor.pos.x-target.x,actor.pos.z-target.z);
+   const close=beat.type==='place'?1.6:beat.type==='mission'?8.2:8.2;
+   if(dist<=close){storyActionArrived(false);return;}
+   // ★ 아이가 조이스틱을 잠깐 만졌다가 손을 떼면 일시정지되지 않고 0.5초 만에 다시 자동 주행 복귀! ★
+   if(Math.hypot(state.joyX, state.joyY) <= 0.08){
+     if(beat.type==='villain'){
+       if(!state.chasingVillain){state.chasingVillain=true;state.chaseRefresh=0;}
+     }else if(!state.routeQueue.length){
+       story.journeyRetry+=dt;
+       if(story.journeyRetry>0.5){story.journeyRetry=0;storyRoute(target.clone(),beat.type==='place'?'목적지':'구조 현장',TALES[story.book].unit==='heli');}
+     }
+   }
+   if(elapsed>8 && story.tipLevel===0){
+     story.tipLevel=1;
+     storyVoice('도와줘 버튼을 누르면 바로 도착해!','guide');
+     storyFocus('storyHelpBtn','👉');
+   }
+   if(story.automatic && elapsed>13.0){storyHint();}
+ } else if(story.stage==='action'){
+   if(state.skillStreams.length > 0) return;
+   if(elapsed>3.2 && story.tipLevel===0){
+     story.tipLevel=1;
+     storyVoice(story.beat.tip||'반짝이는 버튼을 눌러봐!','guide');
+     storyFocus('skillBtn','👇');
+   }
+   if(story.automatic && elapsed>6.0){
+     storyHint();
+   }
+ }
+}
+
+/* 차 고르기 버튼 그림: 놀이터의 차량 그림(assets/vehicles)을 쓰고, 못 불러오면 내장 그림으로 바꾼다 */
+const UNIT_ART = {
+  fire:   {src:'../assets/vehicles/fire/pump_engine.png',          box:[44,211,936,602]},
+  police: {src:'../assets/vehicles/police/korean_police_car.png',  box:[149,368,755,416]},
+  ambu:   {src:'../assets/vehicles/rescue/ambulance.png',          box:[193,295,702,430]},
+  heli:   {src:'../assets/vehicles/rescue/rescue_helicopter.png',  box:[226,293,669,429]}
+};
+const UNIT_LABEL = {fire:'소방차', police:'경찰차', ambu:'구급차', heli:'헬기'};
+const PLACE_ICON = {my_home:'home', fire_st:'fire', police_st:'police'};
+const PLACE_ORDER = ['my_home','friend_hm','school','church','diner','fire_st','police_st','hospital'];
+
+function makePickCard(iconId, label, ariaLabel, tone, onPick){
+ const b=document.createElement('button');
+ b.className='pickCard';b.type='button';
+ if(tone)b.style.setProperty('--tile',tone);
+ b.setAttribute('aria-label',ariaLabel);
+ b.innerHTML=storySvg(iconId)+`<span class="cLabel">${label}</span>`;
+ b.onclick=onPick;
+ return b;
+}
+function initStorySystem(){
+ for(const key of UNIT_KEYS){
+   const btn=document.querySelector(`.unitBtn[data-unit="${key}"]`);
+   if(!btn)continue;
+   btn.setAttribute('aria-label',UNIT_LABEL[key]+' 고르기');
+   const pic=btn.querySelector('.uPic'),art=UNIT_ART[key];
+   pic.innerHTML=`<svg viewBox="${art.box.join(' ')}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><image href="${art.src}" width="1024" height="1024"/></svg>`;
+   pic.querySelector('image').addEventListener('error',()=>{pic.innerHTML=storySvg(key);},{once:true});
+ }
+ const placeCards=$('placeCards');placeCards.innerHTML='';
+ for(const id of PLACE_ORDER){
+   const item=CITY_BUILDINGS.find(b=>b.id===id);
+   if(item)placeCards.appendChild(makePickCard(PLACE_ICON[id]||id,item.name,item.name+' 가기','',()=>navigateToPlace(id)));
+ }
+ const storyCards=$('storyCards');storyCards.innerHTML='';
+ TALES.forEach((tale,i)=>{
+   storyCards.appendChild(makePickCard(tale.icon,tale.short,tale.title+' 이야기 시작',tale.tone,()=>startStory(i)));
+ });
+ $('storyLaunch').onclick=showStoryLibrary;
+ $('storyShelfClose').onclick=()=>{hideStoryLibrary();if(story.active&&story.paused)storyHint();};
+ $('storyLibrary').addEventListener('click',e=>{if(e.target===$('storyLibrary'))$('storyShelfClose').click();});
+ $('storyReplayBtn').onclick=()=>{if(story.lastLine)speak(story.lastLine,story.lastSpeaker);};
+ $('storyHelpBtn').onclick=storyHint;
+ $('storyExitBtn').onclick=()=>storyEnd(true);
+}
+
+/* ============================================================================
+ * 4. 😈 장난꾸러기 『악당 쿵쿵이 메카』 생성 및 도로 배회 AI
+ * ============================================================================ */
+const BAD_GUYS={
+ mecha:{name:'쿵쿵이 메카',color:'#6941b8',voice:'mecha',cry:'쿵쿵! 이번엔 내가 이길걸?'},
+ bubble:{name:'뽀글 대장',color:'#a45de2',voice:'bubble',cry:'뽀글뽀글~ 내가 왔다!'},
+ speed:{name:'씽씽 도둑',color:'#ff8537',voice:'speed',cry:'씽씽! 날 잡아봐!'},
+ cloud:{name:'먹구름 뭉게',color:'#768cba',voice:'cloud',cry:'부웅! 먹구름 등장!'}
+};
+function buildVillainMecha(kind='mecha'){
+  clearGroup(villainGroup);
+  const cfg=BAD_GUYS[kind]||BAD_GUYS.mecha;
+  const root=new THREE.Group();root.scale.setScalar(kind==='mecha'?.64:.74);
+  root.userData.isVillain=true;
+  const paint=carPaint(cfg.color,{rough:.24,metal:.22});
+  const gleam=carPaint('#ffe66b',{glow:.43});
+  const eyes=carPaint('#fff9db',{glow:.5});
+  const face=carPaint('#24334f');
+  const clawL=new THREE.Group(),clawR=new THREE.Group();
+  if(kind==='mecha'){
+    const body=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.8,2.8),paint);body.position.y=1.3;addOutline(body,1.05);body.castShadow=true;
+    const head=new THREE.Mesh(new THREE.CylinderGeometry(.85,1,1,8),DARK_JOINT);head.position.set(0,2.65,.2);
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.33,14,12),carPaint('#ff425d',{glow:.9}));eye.position.set(0,2.7,.94);
+    root.add(body,head,eye);
+    for(const sign of [-1,1]){
+      const horn=new THREE.Mesh(new THREE.ConeGeometry(.24,.85,6),gleam);horn.position.set(sign*.65,3.25,.2);horn.rotation.z=-sign*.35;root.add(horn);
+      const c=new THREE.Mesh(new THREE.TorusGeometry(.65,.20,8,16,Math.PI*1.3),gleam);
+      c.rotation.x=Math.PI/2;c.position.set(sign*1.65,1.4,1.2);
+      (sign<0?clawL:clawR).add(c);
+    }
+  }else if(kind==='bubble'){
+    const ship=new THREE.Mesh(new THREE.SphereGeometry(1.85,18,12),paint);ship.scale.y=.38;ship.position.y=1.2;addOutline(ship,1.05);ship.castShadow=true;
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(1.07,20,14),carPaint('#bba4ef',{rough:.14}));
+    dome.scale.y=.92;dome.position.y=2.15;
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1.7,.22,9,28),gleam);rim.rotation.x=Math.PI/2;rim.position.y=1.2;
+    root.add(ship,dome,rim);
+    for(const sign of [-1,1]){
+      const eyeball=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),face);eyeball.position.set(sign*.37,2.3,.93);root.add(eyeball);
+      const rod=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.7,8),gleam);rod.position.set(sign*.5,3.1,0);rod.rotation.z=sign*.3;root.add(rod);
+      const tip=new THREE.Mesh(new THREE.SphereGeometry(.18,10,10),gleam);tip.position.set(sign*.61,3.45,0);root.add(tip);
+      const arm=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),eyes);arm.position.set(sign*1.25,1.85,.42);(sign<0?clawL:clawR).add(arm);
+    }
+    const smile=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,7,16,Math.PI),face);smile.rotation.z=Math.PI;smile.position.set(0,1.92,1.025);root.add(smile);
+  }else if(kind==='speed'){
+    const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.25,.95,3.4),paint);chassis.position.y=1.15;addOutline(chassis,1.05);chassis.castShadow=true;
+    const cockpit=new THREE.Mesh(new THREE.BoxGeometry(1.85,.82,1.35),carPaint('#beeaff'));
+    cockpit.position.set(0,1.9,-.22);
+    const smile=new THREE.Mesh(new THREE.BoxGeometry(1.0,.1,.06),face);smile.position.set(0,1.2,1.73);
+    root.add(chassis,cockpit,smile);
+    for(const side of [-1,1])for(const z of [-1.05,1.05]){
+      const wheel=createDetailedWheel(.6,.43);wheel.position.set(side*1.2,.62,z);root.add(wheel);
+    }
+    const goggleL=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),face);goggleL.position.set(-.35,2.02,.5);
+    const goggleR=goggleL.clone();goggleR.position.x=.35;root.add(goggleL,goggleR);
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(2.45,.15,.48),gleam);fin.position.set(0,1.8,-1.55);root.add(fin);
+  }else{
+    for(const [x,y,z,r] of [[0,2.1,0,1.25],[-1.05,1.75,0,.95],[1.05,1.8,.0,.95],[.15,2.8,0,.8]]){
+      const puff=new THREE.Mesh(new THREE.SphereGeometry(r,16,13),paint);puff.position.set(x,y,z);addOutline(puff,1.05);puff.castShadow=true;root.add(puff);
+    }
+    for(const side of [-1,1]){
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.16,10,10),face);eye.position.set(side*.45,2,.98);root.add(eye);
+      const drop=new THREE.Mesh(new THREE.ConeGeometry(.23,.64,9),carPaint('#4cc9f0',{glow:.33}));
+      drop.position.set(side*.7,.60,.3);(side<0?clawL:clawR).add(drop);
+    }
+    const grin=new THREE.Mesh(new THREE.TorusGeometry(.33,.06,8,14,Math.PI),face);grin.rotation.z=Math.PI;grin.position.set(0,1.6,1.1);root.add(grin);
+  }
+  root.add(clawL,clawR);
+  const sign=makeFloatingSignSprite('😈 '+cfg.name,cfg.color,3.1,.94);sign.position.set(0,kind==='speed'?3.2:4.5,0);root.add(sign);
+  const hit=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,6.2,10),new THREE.MeshBasicMaterial({visible:false}));
+  hit.position.y=2.2;hit.userData.isVillain=true;root.add(hit);
+  villainGroup.add(root);villainGroup.visible=true;
+  villainObj={kind,name:cfg.name,voice:cfg.voice,root,clawL,clawR,state:'patrol',
+    wpIdx:kind==='bubble'?3:kind==='speed'?1:kind==='cloud'?4:0,
+    pos:VILLAIN_WAYPOINTS[kind==='bubble'?3:kind==='speed'?1:kind==='cloud'?4:0].clone(),heading:0,blastTimer:0,hitPending:false};
+  root.position.copy(villainObj.pos);
+}
+
+function defeatVillain(){
+  if(!villainObj || villainObj.state === 'blasted') return;
+  villainObj.state = 'blasted';
+  clearRoute();
+  villainObj.blastTimer = 0;
+
+  state.rescueStars += 2;
+  $('starCount').textContent = String(state.rescueStars);
+  state.chasingVillain = false;
+  state.autoFireTarget = null;
+
+  spawnMegaCelebrationBurst(villainObj.pos.x, 2.0, villainObj.pos.z);
+  triggerCelebrationOverlay('⭐', '😈', `🎊 ${villainObj.name} 잡았다! ⭐⭐`);
+  playMegaFanfare();
+
+  const defeated=villainObj.name;
+  const praises=[
+    `우와아! ${defeated} 잡기 대성공! 시현이 최고!`,
+    `야호! 악당 물리치기 대성공! 정말 멋져요!`
+  ];
+  speak(praises[state.rescueStars % praises.length], 'guide');
+  showBanner(`🎊 ${defeated} 장난 멈추기 대성공! (⭐⭐ +2)`,2800);
+  if(story.active && story.beat?.type==='villain')storyOnSolved('villain');
+}
+
+/* ============================================================================
+ * 5. 고디테일 차량 4종 & 로봇 로봇 4종 생성
+ * ============================================================================ */
+function createDetailedWheel(radius = 0.50, width = 0.36){
+  const g = new THREE.Group();
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), TIRE_MAT);
+  tire.rotation.z = Math.PI / 2; tire.castShadow = true;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.03, 12), CHROME_MAT);
+  rim.rotation.z = Math.PI / 2;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.26, radius * 0.26, width + 0.06, 8), GOLD_MAT);
+  hub.rotation.z = Math.PI / 2;
+  g.add(tire, rim, hub);
+  return g;
+}
+
+function extrudeProfile(points, width, bevel = 0.14){
+  const shape = new THREE.Shape();
+  shape.moveTo(points[0][0], points[0][1]);
+  for(let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: width - bevel * 2, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: bevel, bevelThickness: bevel
+  });
+  geo.center();
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function detailBox(parent,w,h,d,x,y,z,material){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+}
+function decorateVehicle(root,unitId,sp){
+  const m=carPaint(sp.secondary), bright=carPaint('#fff9db',{glow:.6}),black=carPaint('#28323d');
+  const glass=carPaint('#a5e6ff',{rough:.12});
+  if(unitId==='heli'){
+    for(const x of [-1.0,1.0]){
+      detailBox(root,.10,.62,.9,x,2.47,.10,glass);
+      detailBox(root,.13,.13,1.6,x*1.10,1.92,.04,m);
+    }
+    const spotlight=new THREE.Mesh(new THREE.CylinderGeometry(.32,.20,.28,14),bright);
+    spotlight.position.set(0,1.25,1.25);root.add(spotlight);
+    const winch=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.1,8),CHROME_MAT);
+    winch.position.set(1.2,1.3,.55);root.add(winch);
+    return;
+  }
+  const axle=unitId==='police'?[-1.25,1.25]:[-1.48,-.55,1.32];
+  for(const z of axle){
+    for(const x of [-1,1]){
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(.55,.12,8,16,Math.PI),black);
+      arch.rotation.y=Math.PI/2;
+      arch.position.set(x*1.13,.52,z);root.add(arch);
+    }
+  }
+  for(const x of [-.82,.82]){
+    detailBox(root,.40,.23,.12,x,.94,2.25,bright);
+    detailBox(root,.36,.2,.12,x,.8,-2.15,carPaint('#ff5f68',{glow:.45}));
+    detailBox(root,.22,.31,.16,x*1.25,1.66,1.12,black);
+  }
+  if(unitId==='fire'){
+    for(let i=0;i<3;i++){
+      detailBox(root,.08,.53,.64,1.17,1.25,-1.36+i*.71,CHROME_MAT);
+      detailBox(root,.08,.53,.64,-1.17,1.25,-1.36+i*.71,CHROME_MAT);
+    }
+    for(let z=-1.38;z<=1.4;z+=.45){
+      detailBox(root,.7,.10,.12,0,2.61,z,CHROME_MAT);
+    }
+    const hose=new THREE.Mesh(new THREE.TorusGeometry(.33,.09,8,20),carPaint('#ffd43b'));
+    hose.rotation.y=Math.PI/2;hose.position.set(1.21,1.35,-1.28);root.add(hose);
+    const waterTank=detailBox(root,1.65,.27,.74,0,2.23,-1.43,carPaint('#e9ecef'));
+    waterTank.rotation.x=-.03;
+  }else if(unitId==='police'){
+    for(const x of [-1.11,1.11]){
+      detailBox(root,.06,.11,2.50,x,.84,.06,carPaint('#ffffff'));
+      detailBox(root,.06,.12,.34,x,1.02,-.8,carPaint('#ffd43b'));
+    }
+    detailBox(root,1.62,.10,.45,0,1.58,-1.66,black);
+    const badge=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),GOLD_MAT);
+    badge.position.set(0,1.19,1.92);root.add(badge);
+  }else if(unitId==='ambu'){
+    for(const x of [-1,1]){
+      detailBox(root,.08,1.22,.08,x*.72,1.48,-2.12,CHROME_MAT);
+      detailBox(root,.29,.09,.10,x*.55,1.52,-2.21,black);
+    }
+    detailBox(root,.72,.22,.10,0,1.50,-2.27,carPaint('#e21b1b'));
+    detailBox(root,.22,.72,.10,0,1.50,-2.28,carPaint('#e21b1b'));
+    for(const x of [-1.17,1.17]){
+      detailBox(root,.07,.64,.64,x,1.54,-.48,glass);
+    }
+  }
+}
+
+function createVehicleModel(unitId){
+  const sp = UNITS[unitId];
+  const mainM = carPaint(sp.primary);
+  const subM  = carPaint(sp.secondary);
+  const accM  = carPaint(sp.accent);
+  const decalM = makeSideDecalMaterial(sp.primary, sp.secondary, sp.decalText, sp.decalSub);
+
+  const root = new THREE.Group();
+  const wheels = [];
+  let rotor = null, tailRotor = null;
+
+  if(unitId === 'fire' || unitId === 'ambu'){
+    const cabGeo = extrudeProfile([
+      [-2.1, 0.35], [2.1, 0.35], [2.2, 1.15], [1.65, 2.05], [0.45, 2.15],
+      [0.45, 1.95], [-2.05, 1.95], [-2.15, 1.1]
+    ], 2.15, 0.15);
+    const bodyMesh = new THREE.Mesh(cabGeo, mainM);
+    bodyMesh.position.y = 1.25; bodyMesh.castShadow = true; addOutline(bodyMesh, 1.035);
+    const sideDecal = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.72, 2.85), decalM);
+    sideDecal.position.set(0, 1.18, -0.35);
+    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.72, 0.95), WINDSHIELD);
+    frontGlass.position.set(0, 1.68, 1.48); frontGlass.rotation.x = -0.45;
+    const bumper = new THREE.Mesh(extrudeProfile([[-0.3, -0.25],[0.3, -0.25],[0.35, 0.25],[-0.3, 0.25]], 2.32, 0.1), CHROME_MAT);
+    bumper.position.set(0, 0.56, 2.12);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.52, 0.18), CHROME_MAT);
+    grille.position.set(0, 1.02, 2.15);
+    root.add(bodyMesh, sideDecal, frontGlass, bumper, grille);
+
+    if(unitId === 'fire'){
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 0.32, 16), DARK_JOINT);
+      base.position.set(0, 2.32, -0.55);
+      const ladderGroup = new THREE.Group();
+      ladderGroup.position.set(0, 2.55, -0.55); ladderGroup.rotation.x = -0.18;
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 3.5), CHROME_MAT); railL.position.x = -0.36;
+      const railR = railL.clone(); railR.position.x = 0.36;
+      ladderGroup.add(railL, railR);
+    for(let z = -1.5; z <= 1.5; z += 0.5){ // 사다리 가로대
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.1), DARK_JOINT); rung.position.set(0, 0.02, z); ladderGroup.add(rung);
+    }
+      const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.75, 12), carPaint('#339af0', {glow: 0.35}));
+      cannon.rotation.x = Math.PI / 2; cannon.position.set(0, 0.18, 1.82);
+      ladderGroup.add(cannon);
+      root.add(base, ladderGroup);
+    } else {
+      const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.24, 0.28), accM); c1.position.set(0, 2.32, -0.5);
+      const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.85), accM); c2.position.set(0, 2.32, -0.5);
+      root.add(c1, c2);
+    }
+    const wheelPos = [[-1.08, 0.50, 1.32], [1.08, 0.50, 1.32], [-1.08, 0.50, -0.55], [1.08, 0.50, -0.55], [-1.08, 0.50, -1.48], [1.08, 0.50, -1.48]];
+    for(const [wx, wy, wz] of wheelPos){
+      const w = createDetailedWheel(0.50, 0.36); w.position.set(wx, wy, wz); root.add(w); wheels.push(w);
+    }
+  } else if(unitId === 'police'){
+    const sportGeo = extrudeProfile([
+      [-2.0, 0.32], [2.1, 0.32], [2.25, 0.85], [1.15, 1.15], [0.45, 1.72],
+      [-0.85, 1.72], [-1.55, 1.18], [-2.1, 1.12]
+    ], 2.1, 0.15);
+    const body = new THREE.Mesh(sportGeo, mainM); body.position.y = 1.02; body.castShadow = true; addOutline(body, 1.035);
+    const doors = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.65, 1.95), decalM); doors.position.set(0, 0.78, -0.05);
+    const cabinGlass = new THREE.Mesh(extrudeProfile([[-0.75, 0], [0.95, 0], [0.35, 0.56], [-0.55, 0.56]], 1.78, 0.08), WINDSHIELD);
+    cabinGlass.position.set(0, 1.42, 0.05);
+    const pushBar = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.48, 0.22), DARK_JOINT); pushBar.position.set(0, 0.62, 2.22);
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 6), GOLD_MAT); badge.position.set(0, 1.16, 1.52); badge.rotation.x = 0.22;
+    root.add(body, doors, cabinGlass, pushBar, badge);
+    const wheelPos = [[-1.06, 0.50, 1.25], [1.06, 0.50, 1.25], [-1.06, 0.50, -1.25], [1.06, 0.50, -1.25]];
+    for(const [wx, wy, wz] of wheelPos){
+      const w = createDetailedWheel(0.50, 0.38); w.position.set(wx, wy, wz); root.add(w); wheels.push(w);
+    }
+  } else if(unitId === 'heli'){
+    const heliBody = new THREE.Group(); heliBody.position.y = 1.4;
+    const fuselage = new THREE.Mesh(extrudeProfile([[-1.4, 0.5], [1.6, 0.5], [2.1, 1.05], [1.3, 1.95], [-0.8, 1.95], [-1.6, 1.35]], 1.95, 0.2), mainM);
+    fuselage.position.y = 1.1; fuselage.castShadow = true; addOutline(fuselage, 1.04);
+    const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.58, 1.65), decalM); sidePanel.position.set(0, 1.05, 0.1);
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.92, 16, 12), WINDSHIELD); canopy.scale.set(0.95, 0.78, 1.25); canopy.position.set(0, 1.25, 1.05);
+    const tailBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 2.6, 10), mainM); tailBoom.rotation.x = Math.PI / 2; tailBoom.position.set(0, 1.3, -2.1);
+    tailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.18), CHROME_MAT); tailRotor.position.set(0.16, 1.6, -3.2);
+    const skidL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), DARK_JOINT); skidL.rotation.x = Math.PI / 2; skidL.position.set(-0.85, 0.12, 0);
+    const skidR = skidL.clone(); skidR.position.x = 0.85;
+    rotor = new THREE.Group(); rotor.position.set(0, 2.22, 0.1);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.35, 12), CHROME_MAT);
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.06, 0.32), subM);
+    const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 4.8), subM);
+    rotor.add(hub, b1, b2);
+    heliBody.add(fuselage, sidePanel, canopy, tailBoom, tailRotor, skidL, skidR, rotor);
+    root.add(heliBody);
+  }
+
+  const sirenBar = new THREE.Group();
+  const sL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.32), carPaint('#ff2a55', {glow: 0.75})); sL.position.x = -0.38;
+  const sR = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.32), carPaint('#00b4d8', {glow: 0.75})); sR.position.x = 0.38;
+  sirenBar.add(sL, sR);
+  sirenBar.position.set(0, unitId === 'police' ? 1.82 : (unitId === 'heli' ? 3.4 : 2.32), 0.55);
+  root.add(sirenBar);
+  decorateVehicle(root,unitId,sp);
+
+  return {root, wheels, rotor, tailRotor};
+}
+
+function createRobotModel(unitId, isCombined = false){
+  const sp = isCombined ? UNITS.combiner : UNITS[unitId];
+  const mainM = carPaint(sp.primary);
+  const subM  = carPaint(sp.secondary);
+  const visorM = carPaint(sp.visor, {glow: 0.85});
+  const faceM  = makeMechaFaceMaterial(sp.visor, sp.primary);
+
+  const root = new THREE.Group();
+  const hoverOffset = (unitId === 'heli' && !isCombined) ? 0.65 : 0;
+  const torso = new THREE.Group();
+  torso.position.y = 2.95 + hoverOffset;
+
+  const chestCore = new THREE.Mesh(extrudeProfile([[-0.75, -0.65], [0.75, -0.65], [1.05, 0.65], [0, 0.95], [-1.05, 0.65]], 1.35, 0.14), mainM);
+  chestCore.castShadow = true;
+  const chestWindshield = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.52, 0.24), WINDSHIELD);
+  chestWindshield.position.set(0, 0.32, 0.66); chestWindshield.rotation.x = -0.15;
+
+  if(unitId === 'ambu' && !isCombined){
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.24, 0.26), carPaint('#ff2a55', {glow: 0.7}));
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.26), carPaint('#ff2a55', {glow: 0.7}));
+    c1.position.set(0, 0.12, 0.72); c2.position.copy(c1.position);
+    torso.add(c1, c2);
+  } else {
+    const vWingL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.18), GOLD_MAT);
+    vWingL.position.set(-0.38, 0.28, 0.78); vWingL.rotation.z = -0.38;
+    const vWingR = vWingL.clone(); vWingR.position.x = 0.38; vWingR.rotation.z = 0.38;
+    const coreGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), visorM);
+    coreGem.position.set(0, 0.18, 0.84);
+    torso.add(vWingL, vWingR, coreGem);
+  }
+
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.55, 12), DARK_JOINT); waist.position.y = -0.82;
+  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.52, 1.05), subM); pelvis.position.y = -1.18;
+  torso.add(chestCore, chestWindshield, waist, pelvis);
+
+  const head = new THREE.Group(); head.position.set(0, 1.28, 0.05);
+  const helmet = new THREE.Mesh(extrudeProfile([[-0.50, -0.38], [0.50, -0.38], [0.58, 0.34], [0, 0.62], [-0.58, 0.34]], 0.98, 0.1), mainM);
+  const faceBox = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.66), faceM); faceBox.position.set(0, -0.04, 0.24);
+  const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.78, 4), GOLD_MAT); hornL.position.set(-0.30, 0.60, 0.42); hornL.rotation.z = 0.48;
+  const hornR = hornL.clone(); hornR.position.x = 0.30; hornR.rotation.z = -0.48;
+  head.add(helmet, faceBox, hornL, hornR);
+  torso.add(head);
+
+  function makeArm(isLeft){
+    const side = isLeft ? -1 : 1;
+    const arm = new THREE.Group(); arm.position.set(side * 1.48, 0.48, 0);
+    const pauldron = new THREE.Mesh(extrudeProfile([[-0.45, -0.35], [0.45, -0.35], [0.55, 0.35], [-0.35, 0.48]], 1.05, 0.1), isCombined ? carPaint(isLeft ? '#F8F9FA' : '#1971C2') : mainM);
+    pauldron.rotation.z = side * -0.22;
+    const shWheel = createDetailedWheel(0.40, 0.28); shWheel.position.set(side * 0.48, 0.05, 0);
+    const bicep = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.65, 10), CHROME_MAT); bicep.position.y = -0.58;
+    const forearm = new THREE.Mesh(extrudeProfile([[-0.36, -0.55], [0.36, -0.55], [0.42, 0.45], [-0.42, 0.45]], 0.82, 0.09), isCombined ? carPaint(isLeft ? '#F06595' : '#1971C2') : subM);
+    forearm.position.set(0, -1.18, 0.08);
+    const fist = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.45), DARK_JOINT); fist.position.set(0, -1.78, 0.12);
+    if(!isLeft && (unitId === 'police' || isCombined)){
+      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 6), GOLD_MAT);
+      shield.rotation.z = Math.PI / 2; shield.position.set(side * 0.48, -1.15, 0.15);
+      arm.add(shield);
+    }
+    arm.add(pauldron, shWheel, bicep, forearm, fist);
+    return arm;
+  }
+  const armL = makeArm(true), armR = makeArm(false);
+  torso.add(armL, armR);
+
+  function makeLeg(isLeft){
+    const side = isLeft ? -1 : 1;
+    const leg = new THREE.Group(); leg.position.set(side * 0.62, 1.75 + hoverOffset, 0);
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.85, 0.62), CHROME_MAT); thigh.position.y = -0.25;
+    const shin = new THREE.Mesh(extrudeProfile([[-0.48, -0.72], [0.48, -0.72], [0.42, 0.62], [-0.38, 0.62]], 0.92, 0.1), isCombined ? carPaint('#2F9E44') : mainM);
+    shin.position.set(0, -1.08, 0); shin.castShadow = true;
+    const knee = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 4), GOLD_MAT); knee.position.set(0, -0.48, 0.48); knee.rotation.y = Math.PI / 4;
+    const legWheel = createDetailedWheel(0.40, 0.28); legWheel.position.set(side * 0.52, -1.12, -0.05);
+    const foot = new THREE.Mesh(extrudeProfile([[-0.55, -0.22], [0.85, -0.22], [0.65, 0.22], [-0.48, 0.28]], 0.96, 0.08), subM);
+    foot.position.set(0, -1.62, 0.18);
+    leg.add(thigh, shin, knee, legWheel, foot);
+    return leg;
+  }
+  const legL = makeLeg(true), legR = makeLeg(false);
+  root.add(torso, legL, legR);
+
+  const wingPack = new THREE.Group(); wingPack.position.set(0, 0.35, -0.68);
+  let backRotor = null;
+  if(unitId === 'fire' || isCombined){
+    const cannonL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 2.1, 10), CHROME_MAT);
+    cannonL.position.set(-0.55, 0.85, 0.2); cannonL.rotation.x = 0.55;
+    const cannonR = cannonL.clone(); cannonR.position.x = 0.55;
+    wingPack.add(cannonL, cannonR);
+  }
+  if(unitId === 'heli' || isCombined){
+    const wingGeo = extrudeProfile([[-0.2, -0.8], [0.3, -0.8], [1.2, 1.4], [0.4, 1.5]], 0.16, 0.04);
+    const wL = new THREE.Mesh(wingGeo, isCombined ? GOLD_MAT : subM);
+    wL.position.set(-1.35, 0.45, -0.15); wL.rotation.y = Math.PI / 2; wL.rotation.x = -0.35;
+    const wR = wL.clone(); wR.position.x = 1.35; wR.rotation.x = 0.35;
+    wingPack.add(wL, wR);
+  }
+  torso.add(wingPack);
+  const chestBadge=new THREE.Group();chestBadge.position.set(0,.13,.90);
+  const glassLens=new THREE.Mesh(new THREE.OctahedronGeometry(.30,0),carPaint(sp.secondary,{glow:.35}));
+  chestBadge.add(glassLens);torso.add(chestBadge);
+  if(unitId==='fire' && !isCombined){
+    const ladder=new THREE.Group(); ladder.position.set(0,.30,-.95);ladder.rotation.x=-.45;
+    for(const side of [-.50,.50]) detailBox(ladder,.12,.14,2.4,side,0,0,CHROME_MAT);
+    for(let z=-1.05;z<1.10;z+=.35)detailBox(ladder,1.0,.10,.10,0,0,z,CHROME_MAT);
+    wingPack.add(ladder);
+  }
+  if(unitId==='police' && !isCombined){
+    for(const side of [-1,1]){
+      const fin=detailBox(wingPack,.14,.68,1.65,side*1.18,.72,-.45,subM);
+      fin.rotation.z=side*.32;
+    }
+    detailBox(head,.82,.15,.45,0,.68,-.08,GOLD_MAT);
+  }
+  if(unitId==='ambu' && !isCombined){
+    detailBox(torso,.68,.16,.22,0,-.16,1.03,carPaint('#ff2a55',{glow:.45}));
+    detailBox(torso,.17,.65,.22,0,-.16,1.04,carPaint('#ff2a55',{glow:.45}));
+  }
+  if(unitId==='heli' && !isCombined){
+    const rotorFin=new THREE.Group();rotorFin.position.set(0,.96,-1.12);
+    detailBox(rotorFin,2.9,.12,.27,0,0,0,subM);
+    detailBox(rotorFin,.27,.12,2.9,0,0,0,subM);
+    wingPack.add(rotorFin);backRotor=rotorFin;
+  }
+  if(isCombined){
+    for(const side of [-1,1]){
+      detailBox(wingPack,.55,.20,1.35,side*1.18,.7,-.40,carPaint(side<0?'#1971c2':'#f06595'));
+    }
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(.38,.75,5),GOLD_MAT);
+    crown.position.set(0,.98,0);head.add(crown);
+  }
+
+  return {root, torso, head, armL, armR, legL, legR, wingPack, backRotor, hoverOffset};
+}
+
+function spawnAllFourUnits(){
+  clearGroup(unitsGroup);
+  clearGroup(combinerGroup);
+
+  for(const key of UNIT_KEYS){
+    const sp = UNITS[key];
+    const container = new THREE.Group();
+    container.scale.setScalar(UNIT_SCALE);
+    container.userData.unitKey = key;
+
+    const veh = createVehicleModel(key);
+    const robo = createRobotModel(key, false);
+    robo.root.visible = false;
+
+    const hitBox = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 5.4, 12), new THREE.MeshBasicMaterial({visible: false}));
+    hitBox.position.y = 2.4; hitBox.userData.unitKey = key;
+
+    container.add(veh.root, robo.root, hitBox);
+    container.position.set(sp.startPos[0], sp.startPos[1], sp.startPos[2]);
+    container.rotation.y = sp.startRot;
+    unitsGroup.add(container);
+
+    unitInstances[key] = {
+      key, spec: sp, container, veh, robo,
+      mode: 'vehicle',
+      pos: new THREE.Vector3(sp.startPos[0], 0, sp.startPos[2]),
+      heading: sp.startRot, speed: 0, skillTimer: 0,
+      phase: Math.random() * Math.PI * 2
+    };
+  }
+
+  combinerInstance = {
+    robo: createRobotModel('combiner', true),
+    pos: new THREE.Vector3(0, 0, 0),
+    heading: 0, speed: 0, skillTimer: 0
+  };
+  combinerGroup.scale.setScalar(COMBINER_SCALE);
+  combinerGroup.add(combinerInstance.robo.root);
+  combinerGroup.visible = false;
+}
+
+/* ============================================================================
+ * 6. 긴급 사건(미션) 스폰 & 다리 경유 스마트 내비게이션 + 평상시 노란 유도선
+ * ============================================================================ */
+function spawnActiveMission(idx){
+  state.missionSpawnSeq++;
+  clearGroup(missionGroup);
+  const mSpec = MISSION_TEMPLATES[idx % MISSION_TEMPLATES.length];
+  const root = new THREE.Group();
+  root.position.copy(mSpec.pos);
+  root.scale.setScalar(0.78);
+  root.userData.isMission = true;
+
+  const alertRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.9, 2.5, 28),
+    new THREE.MeshBasicMaterial({color: new THREE.Color(mSpec.color), side: THREE.DoubleSide})
+  );
+  alertRing.rotation.x = -Math.PI / 2; alertRing.position.y = 0.05;
+  root.add(alertRing);
+
+  const animParts = [];
+  if(mSpec.type === 'fire'){
+    for(let i = 0; i < 5; i++){
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.48 + (i % 2) * 0.22, 1.5, 10),
+        carPaint(i % 2 === 0 ? '#ff4d4f' : '#ffa94d', {glow: 0.85})
+      );
+      flame.position.set((i - 2) * 0.45, 0.8 + (i % 2) * 0.5, 0);
+      flame.castShadow = true; addOutline(flame, 1.08);
+      root.add(flame); animParts.push(flame);
+    }
+  } else if(mSpec.type === 'rock'){
+    for(let i = 0; i < 3; i++){
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05 - i * 0.15, 0), carPaint('#8a6f5a', {glow: 0.06}));
+      rock.position.set((i - 1) * 0.9, 0.8, 0);
+      rock.castShadow = true; addOutline(rock, 1.07);
+      root.add(rock); animParts.push(rock);
+    }
+  } else if(mSpec.type === 'heal'){
+    const bear = new THREE.Group();
+    const brownM = carPaint('#b5651d', {rough: 0.4});
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 12), brownM); body.position.y = 0.8;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.65, 14, 12), brownM); head.position.y = 1.85;
+    for(const sx of [-1, 1]){
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), brownM); ear.position.set(sx * 0.48, 2.4, 0); addOutline(ear, 1.12);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), carPaint('#1b2430')); eye.position.set(sx * 0.24, 1.98, 0.58);
+      bear.add(ear, eye);
+    }
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), carPaint('#ffe8c2')); muzzle.position.set(0, 1.74, 0.52);
+    body.castShadow = true; addOutline(body, 1.06); addOutline(head, 1.07);
+    bear.add(body, head, muzzle); root.add(bear); animParts.push(bear);
+  } else {
+    const gift = new THREE.Group(); gift.position.y = 2.4;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), GOLD_MAT);
+    const bal = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), carPaint('#ff2d55', {glow: 0.25}));
+    bal.position.y = 1.4;
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.26), carPaint('#e21b1b'));
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 6), OUTLINE_MAT);
+    cord.position.y = 0.72;
+    addOutline(box, 1.07); addOutline(bal, 1.08);
+    gift.add(box, ribbon, cord, bal); root.add(gift); animParts.push(gift);
+  }
+
+  const sign = makeFloatingSignSprite(`${mSpec.icon}➔${mSpec.actionIcon}`, mSpec.color, 2.8, 0.92);
+  sign.position.set(0, 4.3, 0);
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 5.5, 10), new THREE.MeshBasicMaterial({visible: false}));
+  hit.position.y = 2.2; hit.userData.isMission = true;
+  root.add(sign, hit);
+
+  missionGroup.add(root);
+  activeMissionObj = {spec: mSpec, root, alertRing, animParts, hitPending: false};
+}
+
+function completeCurrentMission(){
+  if(!activeMissionObj) return;
+  const m = activeMissionObj;
+  state.rescueStars++;
+  $('starCount').textContent = String(state.rescueStars);
+  state.autoFireTarget = null;
+
+  spawnMegaCelebrationBurst(m.spec.pos.x, 1.8, m.spec.pos.z);
+  triggerCelebrationOverlay('⭐', m.spec.icon, `🎉 ${m.spec.icon} 해결 대성공! ⭐`);
+  playMegaFanfare();
+  speak(m.spec.shortPraise || m.spec.clearCry);
+  showBanner(`⭐ ${m.spec.icon} 해결 대성공! 시현이 최고! (+1⭐)`, 2600);
+
+  const solvedForStory=story.active && story.beat?.type==='mission' && ['moving','action'].includes(story.stage);
+  if(solvedForStory)storyOnSolved('mission');
+
+  clearGroup(missionGroup);
+  activeMissionObj = null;
+  const ticket = ++state.missionSpawnSeq;
+  if(!solvedForStory)setTimeout(() => {
+    if(ticket !== state.missionSpawnSeq || activeMissionObj || story.active) return;
+    state.currentMissionIdx = (state.currentMissionIdx + 1) % MISSION_TEMPLATES.length;
+    spawnActiveMission(state.currentMissionIdx);
+  }, 3200);
+}
+
+const ROAD_NODES = [
+  [-16,-15], [0,-15], [16,-15],
+  [-16,0], [0,0], [16,0],
+  [-16,17], [0,17], [16,17]
+].map(([x,z]) => new THREE.Vector3(x,0,z));
+const ROAD_LINKS = [
+  [0,1],[1,2],[0,3],[1,4],[2,5],
+  [3,4],[4,5], [3,6],[5,8], [6,7],[7,8]
+];
+function nearestRoadNode(v){
+  let best=0, min=Infinity;
+  for(let i=0;i<ROAD_NODES.length;i++){
+    const d=v.distanceToSquared(ROAD_NODES[i]);
+    if(d<min){ min=d; best=i; }
+  }
+  return best;
+}
+function buildSmartRoute(startPos, targetPos, isHeli = false){
+  if(isHeli) return [targetPos.clone()];
+  const riverSide = p => p.z < RIVER_Z - 3.3 ? -1 : p.z > RIVER_Z + 3.3 ? 1 : 0;
+  if(startPos.distanceTo(targetPos) < 5 && riverSide(startPos) === riverSide(targetPos)) return [targetPos.clone()];
+
+  const start=nearestRoadNode(startPos), end=nearestRoadNode(targetPos);
+  const distances=ROAD_NODES.map(() => Infinity), previous=ROAD_NODES.map(() => -1), visited=new Set();
+  distances[start]=0;
+  for(let i=0;i<ROAD_NODES.length;i++){
+    let current=-1;
+    for(let j=0;j<ROAD_NODES.length;j++){
+      if(!visited.has(j) && (current<0 || distances[j]<distances[current])) current=j;
+    }
+    if(current<0 || distances[current]===Infinity || current===end) break;
+    visited.add(current);
+    for(const [a,b] of ROAD_LINKS){
+      const next=a===current?b:(b===current?a:-1);
+      if(next<0 || visited.has(next)) continue;
+      const proposal=distances[current]+ROAD_NODES[current].distanceTo(ROAD_NODES[next]);
+      if(proposal<distances[next]){distances[next]=proposal;previous[next]=current;}
+    }
+  }
+  const indexes=[end];
+  let cur=end;
+  while(cur!==start && previous[cur]>=0){ cur=previous[cur];indexes.unshift(cur); }
+  const route=[];
+  if(startPos.distanceTo(ROAD_NODES[start])>1.2) route.push(ROAD_NODES[start].clone());
+  indexes.slice(1).forEach(i=>route.push(ROAD_NODES[i].clone()));
+  if(route.length===0 || route[route.length-1].distanceTo(targetPos)>0.65) route.push(targetPos.clone());
+  return route;
+}
+function clearRoute(){
+  if(!state.routeQueue.length && !state.chasingVillain && !state.destinationName && !state.autoFireTarget) return;
+  state.routeQueue=[];state.destinationName='';state.chasingVillain=false;state.autoFireTarget=null;
+  state.chaseRefresh=0;refreshRouteVisual();
+}
+function drawRoute(){
+  if(routeLine){ scene.remove(routeLine);routeLine.geometry.dispose();routeLine=null; }
+  const actor=state.worldState==='combined'?combinerInstance:unitInstances[state.activeUnit];
+  if(!actor) return;
+
+  // 자동 주행 경로가 있으면 그 경로를 그리고, 평상시 수동 운전 중에도 현재 미션까지 바닥 유도선을 기본 표시!
+  let guidePoints = state.routeQueue;
+  if(!guidePoints.length && activeMissionObj && !activeMissionObj.hitPending && !story.active){
+    const isHeli = (state.worldState !== 'combined' && state.activeUnit === 'heli' && unitInstances.heli.mode === 'vehicle');
+    guidePoints = buildSmartRoute(actor.pos, activeMissionObj.spec.pos, isHeli);
+  }
+  if(!guidePoints.length) return;
+
+  const pts=[actor.pos, ...guidePoints].map(v=>new THREE.Vector3(v.x,0.24,v.z));
+  const geo=new THREE.BufferGeometry().setFromPoints(pts);
+  const material=drawRoute.material || (drawRoute.material=new THREE.LineDashedMaterial({color:0xffd43b,dashSize:0.85,gapSize:0.45,linewidth:2,transparent:true,opacity:0.9,depthTest:false}));
+  routeLine=new THREE.Line(geo,material);routeLine.computeLineDistances();
+  routeLine.renderOrder=8;scene.add(routeLine);
+}
+let routeRedrawIn = 0;
+function refreshRouteVisual(){
+  drawRoute();
+  routeRedrawIn = 0.12;
+}
+function updateRouteVisual(dt){
+  routeRedrawIn -= dt;
+  if(routeRedrawIn <= 0){ refreshRouteVisual(); return; }
+  if(!routeLine) return;
+  const actor=state.worldState==='combined'?combinerInstance:unitInstances[state.activeUnit];
+  const points=routeLine.geometry.attributes.position;
+  points.setXYZ(0,actor.pos.x,0.24,actor.pos.z);
+  points.needsUpdate=true;
+}
+function followRoute(actor, dt, maxSpeed=11.5, canFly=false){
+  const wp=state.routeQueue[0];
+  if(!wp) return false;
+  const dx=wp.x-actor.pos.x,dz=wp.z-actor.pos.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist<0.65){
+    state.routeQueue.shift();
+    if(!state.routeQueue.length){
+      actor.speed=0;
+      const pendingFire = state.autoFireTarget;
+      state.autoFireTarget = null;
+      if(pendingFire === 'mission' && activeMissionObj && !story.active){
+        fireActiveSkill('mission');
+      } else if(pendingFire === 'villain' && villainObj && !story.active){
+        fireActiveSkill('villain');
+      } else if(state.destinationName && !state.chasingVillain){
+        showBanner(`✨ ${state.destinationName} 도착!`,1500);
+        playTone(660,.15,'triangle',870);
+      }
+      state.destinationName='';
+    }
+    refreshRouteVisual();return true;
+  }
+  const desired=Math.atan2(dx,dz);
+  let diff=desired-actor.heading;
+  while(diff>Math.PI) diff-=Math.PI*2;
+  while(diff< -Math.PI) diff+=Math.PI*2;
+  actor.heading+=diff*Math.min(1,dt*9);
+  actor.speed=Math.min(maxSpeed,Math.max(2.8,dist*3.5));
+  const prev=actor.pos.clone();
+  const move=Math.min(dist,actor.speed*dt);
+  actor.pos.x+=dx/dist*move;
+  actor.pos.z+=dz/dist*move;
+  constrainToBridgeOrBank(prev,actor.pos,canFly);
+  return true;
+}
+function refreshChaseRoute(actor, dt, canFly){
+  if(!villainObj || villainObj.state!=='patrol'){ clearRoute();return; }
+  state.chaseRefresh-=dt;
+  if(state.chaseRefresh<=0 || !state.routeQueue.length){
+    state.routeQueue=buildSmartRoute(actor.pos,villainObj.pos,canFly);
+    state.chaseRefresh=0.85;
+    state.destinationName=villainObj.name;refreshRouteVisual();
+  }
+}
+
+function navigateToPlace(placeId){
+  if(!['normal','combined'].includes(state.worldState) || state.skillStreams.length > 0) return;
+  $('cityNavBar').classList.remove('open');
+  const b = parkingSpots.find(p => p.id === placeId);
+  if(!b) return;
+  clearRoute();
+  state.lastParkedId = null;
+  const actor = state.worldState === 'combined' ? combinerInstance : unitInstances[state.activeUnit];
+  const isHeli = (state.worldState !== 'combined' && state.activeUnit === 'heli' && unitInstances.heli.mode === 'vehicle');
+  state.routeQueue = buildSmartRoute(actor.pos, new THREE.Vector3(b.px, 0, b.pz), isHeli);
+  state.destinationName=b.name;refreshRouteVisual();
+  speak(`${b.name} 주차장으로 출발합니다!`);
+  showBanner(`🧭 ${b.icon} [${b.name}] 출발!`, 1600);
+}
+
+/* ============================================================================
+ * 7. 변신 · 합체 · 미션 차량 자동 교체 · 2.3초 지속형 슈퍼 필살기 · 대축하 연출
+ * ============================================================================ */
+function flashScreen(){
+  const fl = $('flashOverlay');
+  fl.style.opacity = '0.92';
+  setTimeout(() => { fl.style.opacity = '0'; }, 240);
+}
+
+function showBanner(txt, ms = 2100){
+  const b = $('animeBanner');
+  // 왕별 축하가 떠 있는 동안에는 같은 내용의 띠를 겹쳐 띄우지 않는다
+  if($('celebrateOverlay').classList.contains('show')) return;
+  b.textContent = txt;
+  b.classList.add('show');
+  if(state.bannerTimer) clearTimeout(state.bannerTimer);
+  state.bannerTimer = setTimeout(() => b.classList.remove('show'), ms);
+}
+
+function triggerCelebrationOverlay(mainEmoji = '⭐', subEmoji = '🚒', titleText = '우와! 대성공! ⭐'){
+  const ov = $('celebrateOverlay');
+  $('celebMainIcon').textContent = mainEmoji;
+  $('celebSubIcon').textContent = subEmoji;
+  $('celebTitle').textContent = titleText;
+  ov.classList.add('show');
+  $('animeBanner').classList.remove('show');
+
+  const sb = $('starBadge');
+  sb.classList.add('pop');
+  setTimeout(() => sb.classList.remove('pop'), 650);
+
+  if(state.celebTimer) clearTimeout(state.celebTimer);
+  state.celebTimer = setTimeout(() => ov.classList.remove('show'), 2100);
+}
+
+function selectActiveUnit(key, announce = true){
+  if(!['normal','combined'].includes(state.worldState) || state.skillStreams.length > 0) return;
+  if(state.worldState === 'combined'){
+    uncombineToFourUnits(key);
+    return;
+  }
+  state.activeUnit = key;
+  clearRoute();
+  const u = unitInstances[key];
+  if(announce){
+    speak(u.mode === 'robot' ? `${u.spec.roboName}, 출동 대기 완료!` : u.spec.selectCry);
+    playTone(520, 0.14, 'triangle', 780);
+    spawnBurst(u.pos.x, 1.4, u.pos.z, u.spec.primary, 14);
+    showBanner(`${u.spec.icon} ${u.mode === 'robot' ? u.spec.roboName : u.spec.vehName}!`, 1400);
+  }
+  updateAllUI();
+}
+
+function autoSwitchToMissionUnit(bestKey, swapPosition = true){
+  if(state.worldState !== 'normal' || state.activeUnit === bestKey) return unitInstances[state.activeUnit];
+  const prevUnit = unitInstances[state.activeUnit];
+  const bestUnit = unitInstances[bestKey];
+  if(swapPosition && prevUnit && bestUnit){
+    const tmpPos = prevUnit.pos.clone();
+    const tmpHeading = prevUnit.heading;
+    prevUnit.pos.copy(bestUnit.pos);
+    prevUnit.container.position.copy(prevUnit.pos);
+    bestUnit.pos.copy(tmpPos);
+    bestUnit.heading = tmpHeading;
+    bestUnit.container.position.copy(bestUnit.pos);
+    bestUnit.container.rotation.y = bestUnit.heading;
+  }
+  state.activeUnit = bestKey;
+  spawnBurst(bestUnit.pos.x, 1.5, bestUnit.pos.z, bestUnit.spec.primary, 20);
+  playTone(580, 0.16, 'triangle', 880);
+  showBanner(`${bestUnit.spec.icon} ${bestUnit.spec.vehName} 자동 교대!`, 1600);
+  updateAllUI();
+  return bestUnit;
+}
+
+function setUnitForm(u, targetMode){
+  u.mode = targetMode;
+  u.veh.root.visible = (targetMode === 'vehicle');
+  u.robo.root.visible = (targetMode === 'robot');
+}
+
+function triggerActiveUnitTransform(){
+  if(state.worldState !== 'normal' || state.skillStreams.length > 0) return;
+  const u = unitInstances[state.activeUnit];
+  const nextMode = u.mode === 'vehicle' ? 'robot' : 'vehicle';
+
+  clearRoute();
+  state.worldState = 'unit_cutscene';
+  state.cutsceneUnit = u;
+  state.cutsceneTargetMode = nextMode;
+  state.cutsceneTimer = 0;
+  state.cutsceneDuration = 2.2;
+  state.cutsceneSwapped = false;
+
+  animeStudioGroup.position.copy(u.pos);
+  animeStudioGroup.visible = true;
+
+  speak(nextMode === 'robot' ? u.spec.transformCry : u.spec.vehicleCry);
+  playFanfare(nextMode === 'robot');
+  showBanner(nextMode === 'robot' ? `⚡ ${u.spec.roboName} 변신! ⚡` : `🚗 ${u.spec.vehName} 변신!`, 2100);
+}
+
+function triggerFourUnitCombine(){
+  if(state.skillStreams.length > 0) return;
+  if(state.worldState === 'combined'){ uncombineToFourUnits(state.activeUnit); return; }
+  if(state.worldState !== 'normal') return;
+  const center = unitInstances[state.activeUnit].pos.clone();
+  combinerInstance.pos.copy(center);
+  combinerInstance.heading = unitInstances[state.activeUnit].heading;
+
+  clearRoute();
+  state.worldState = 'combining';
+  state.cutsceneTimer = 0;
+  state.cutsceneDuration = 2.7;
+
+  animeStudioGroup.position.copy(center);
+  animeStudioGroup.visible = true;
+
+  speak(UNITS.combiner.transformCry);
+  playFanfare(true);
+  showBanner('👑 4대 집결! 그랜드 레스큐 킹 합체! 👑', 2700);
+}
+
+function uncombineToFourUnits(focusKey = 'fire'){
+  flashScreen();
+  combinerGroup.visible = false;
+  unitsGroup.visible = true;
+  activeIndicatorGroup.visible = true;
+
+  const center = combinerInstance.pos;
+  const spreadOffsets = [[-2.8, 0], [-0.9, -1.2], [0.9, -1.2], [2.8, 0]];
+  UNIT_KEYS.forEach((k, idx) => {
+    const u = unitInstances[k];
+    u.pos.set(center.x + spreadOffsets[idx][0], 0, center.z + spreadOffsets[idx][1]);
+    u.heading = combinerInstance.heading;
+    u.container.position.copy(u.pos);
+    u.container.rotation.y = u.heading;
+    spawnBurst(u.pos.x, 1.4, u.pos.z, u.spec.primary, 12);
+  });
+
+  state.worldState = 'normal';
+  clearRoute();
+  state.activeUnit = focusKey;
+  speak('합체 해제! 레스큐 팀 각자 위치로!');
+  updateAllUI();
+}
+
+/* ============================================================================
+ * ⚡ 2.3초 동안 유지되는 대원별 『지속형 슈퍼 필살기(Continuous Super Skill)』 엔진
+ * ============================================================================ */
+function createSustainedSkillStream(unitId, originPos, targetPos, onClimaxCallback){
+  const duration = unitId === 'combiner' ? 2.55 : 2.25;
+  const root = new THREE.Group();
+  skillStreamGroup.add(root);
+
+  const dist = Math.max(3.5, originPos.distanceTo(targetPos));
+  const dir = targetPos.clone().sub(originPos).normalize();
+  const yaw = Math.atan2(dir.x, dir.z);
+
+  const casterPad = new THREE.Group();
+  casterPad.position.set(originPos.x, 0.08, originPos.z);
+  const padColor = UNITS[unitId]?.skillColor || '#ffd43b';
+  const cRing1 = new THREE.Mesh(
+    new THREE.RingGeometry(1.1, 1.55, 32),
+    new THREE.MeshBasicMaterial({color: new THREE.Color(padColor), side: THREE.DoubleSide, transparent: true, opacity: 0.9})
+  );
+  cRing1.rotation.x = -Math.PI / 2;
+  const cRing2 = new THREE.Mesh(
+    new THREE.RingGeometry(1.75, 2.05, 6),
+    new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.85})
+  );
+  cRing2.rotation.x = -Math.PI / 2;
+  casterPad.add(cRing1, cRing2);
+  root.add(casterPad);
+
+  const beamGroup = new THREE.Group();
+  beamGroup.position.set(originPos.x, 1.35, originPos.z);
+  beamGroup.rotation.y = yaw;
+  root.add(beamGroup);
+
+  const impactGroup = new THREE.Group();
+  impactGroup.position.set(targetPos.x, 0.1, targetPos.z);
+  root.add(impactGroup);
+
+  const rings = [];
+  const subParts = [];
+
+  if(unitId === 'fire'){
+    const coreGeo = new THREE.CylinderGeometry(0.46, 0.24, dist, 16, 1, true);
+    coreGeo.rotateX(Math.PI / 2);
+    coreGeo.translate(0, 0, dist * 0.5);
+    const coreMesh = new THREE.Mesh(coreGeo, carPaint('#339af0', {glow: 0.9}));
+    const innerGeo = new THREE.CylinderGeometry(0.22, 0.12, dist, 12);
+    innerGeo.rotateX(Math.PI / 2);
+    innerGeo.translate(0, 0, dist * 0.5);
+    const innerMesh = new THREE.Mesh(innerGeo, carPaint('#e7f5ff', {glow: 1.0}));
+    beamGroup.add(coreMesh, innerMesh);
+    subParts.push(coreMesh, innerMesh);
+
+    for(let i = 0; i < 7; i++){
+      const r = new THREE.Mesh(
+        new THREE.TorusGeometry(0.45 + (i % 2) * 0.12, 0.09, 10, 24),
+        carPaint(i % 2 === 0 ? '#74c0fc' : '#ffffff', {glow: 0.85})
+      );
+      r.position.z = (dist / 7) * i;
+      beamGroup.add(r);
+      rings.push(r);
+    }
+
+    const splashSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(1.45, 18, 14),
+      new THREE.MeshBasicMaterial({color: 0x4dabf7, transparent: true, opacity: 0.55})
+    );
+    splashSphere.position.y = 1.2;
+    const splashRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.7, 0.16, 10, 28),
+      carPaint('#a5d8ff', {glow: 0.9})
+    );
+    splashRing.rotation.x = Math.PI / 2; splashRing.position.y = 0.3;
+    impactGroup.add(splashSphere, splashRing);
+    subParts.push(splashSphere, splashRing);
+  }
+  else if(unitId === 'police'){
+    const mainBeamGeo = new THREE.CylinderGeometry(0.38, 0.22, dist, 12);
+    mainBeamGeo.rotateX(Math.PI / 2);
+    mainBeamGeo.translate(0, 0, dist * 0.5);
+    const mainBeam = new THREE.Mesh(mainBeamGeo, carPaint('#ffd43b', {glow: 1.0}));
+    const blueBeamGeo = new THREE.CylinderGeometry(0.55, 0.32, dist, 8, 1, true);
+    blueBeamGeo.rotateX(Math.PI / 2);
+    blueBeamGeo.translate(0, 0, dist * 0.5);
+    const blueBeam = new THREE.Mesh(blueBeamGeo, new THREE.MeshBasicMaterial({color: 0x00e5ff, wireframe: true}));
+    beamGroup.add(mainBeam, blueBeam);
+    subParts.push(mainBeam, blueBeam);
+
+    for(let i = 0; i < 8; i++){
+      const sparkRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.55, 0.08, 6, 6),
+        carPaint(i % 2 === 0 ? '#ffd43b' : '#00e5ff', {glow: 0.95})
+      );
+      sparkRing.position.z = (dist / 8) * i;
+      beamGroup.add(sparkRing);
+      rings.push(sparkRing);
+    }
+
+    const shockCage = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.75, 1),
+      new THREE.MeshBasicMaterial({color: 0xffe066, wireframe: true})
+    );
+    shockCage.position.y = 1.4;
+    impactGroup.add(shockCage);
+    subParts.push(shockCage);
+  }
+  else if(unitId === 'ambu'){
+    const healGeo = new THREE.CylinderGeometry(0.42, 0.25, dist, 16);
+    healGeo.rotateX(Math.PI / 2);
+    healGeo.translate(0, 0, dist * 0.5);
+    const healBeam = new THREE.Mesh(healGeo, carPaint('#ff6b8b', {glow: 0.9}));
+    beamGroup.add(healBeam);
+    subParts.push(healBeam);
+
+    for(let i = 0; i < 6; i++){
+      const hRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.5, 0.08, 10, 24),
+        carPaint(i % 2 === 0 ? '#ffdeeb' : '#63e6be', {glow: 0.85})
+      );
+      hRing.position.z = (dist / 6) * i;
+      beamGroup.add(hRing);
+      rings.push(hRing);
+    }
+
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.7, 1.7, 5.5, 24, 1, true),
+      new THREE.MeshBasicMaterial({color: 0xff85a1, transparent: true, opacity: 0.42, side: THREE.DoubleSide})
+    );
+    pillar.position.y = 2.75;
+    impactGroup.add(pillar);
+    subParts.push(pillar);
+
+    for(let i = 0; i < 4; i++){
+      const liftRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.65, 0.11, 10, 28),
+        carPaint(i % 2 === 0 ? '#ff6b8b' : '#51cf66', {glow: 0.9})
+      );
+      liftRing.rotation.x = Math.PI / 2;
+      liftRing.position.y = 0.5 + i * 1.2;
+      impactGroup.add(liftRing);
+      subParts.push(liftRing);
+    }
+  }
+  else if(unitId === 'heli'){
+    const windGeo = new THREE.CylinderGeometry(0.55, 0.2, dist, 14, 1, true);
+    windGeo.rotateX(Math.PI / 2);
+    windGeo.translate(0, 0, dist * 0.5);
+    const windBeam = new THREE.Mesh(windGeo, new THREE.MeshBasicMaterial({color: 0x63e6be, transparent: true, opacity: 0.5, side: THREE.DoubleSide}));
+    beamGroup.add(windBeam);
+
+    for(let i = 0; i < 6; i++){
+      const wRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.52, 0.07, 8, 20),
+        carPaint('#63e6be', {glow: 0.85})
+      );
+      wRing.position.z = (dist / 6) * i;
+      beamGroup.add(wRing);
+      rings.push(wRing);
+    }
+
+    for(let i = 0; i < 8; i++){
+      const radius = 0.55 + i * 0.28;
+      const tRing = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.11, 8, 24),
+        carPaint(i % 2 === 0 ? '#38d9a9' : '#c3fae8', {glow: 0.85})
+      );
+      tRing.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.12 : -0.12);
+      tRing.position.y = 0.4 + i * 0.72;
+      impactGroup.add(tRing);
+      subParts.push(tRing);
+    }
+  }
+  else {
+    const hyperGeo = new THREE.CylinderGeometry(0.68, 0.42, dist, 18);
+    hyperGeo.rotateX(Math.PI / 2);
+    hyperGeo.translate(0, 0, dist * 0.5);
+    const hyperCore = new THREE.Mesh(hyperGeo, carPaint('#ffd43b', {glow: 1.0}));
+    beamGroup.add(hyperCore);
+    subParts.push(hyperCore);
+
+    const rainbowCols = ['#ff4d4f', '#339af0', '#ff6b8b', '#51cf66', '#ffd43b'];
+    for(let i = 0; i < 10; i++){
+      const rRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.82, 0.12, 10, 26),
+        carPaint(rainbowCols[i % rainbowCols.length], {glow: 0.95})
+      );
+      rRing.position.z = (dist / 10) * i;
+      beamGroup.add(rRing);
+      rings.push(rRing);
+    }
+
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(2.2, 20, 16),
+      new THREE.MeshBasicMaterial({color: 0xffd43b, wireframe: true})
+    );
+    dome.position.y = 1.5;
+    impactGroup.add(dome);
+    subParts.push(dome);
+  }
+
+  playContinuousSkillSound(unitId, duration);
+
+  state.skillStreams.push({
+    unitId, root, casterPad, beamGroup, impactGroup, rings, subParts,
+    originPos: originPos.clone(), targetPos: targetPos.clone(), dist,
+    elapsed: 0, duration, climaxTriggered: false, particleTick: 0,
+    onClimaxCallback
+  });
+}
+
+function updateSustainedSkillStreams(dt, tSec){
+  if(!state.skillStreams.length) return;
+  for(const st of state.skillStreams){
+    st.elapsed += dt;
+    const p = Math.min(1, st.elapsed / st.duration);
+
+    st.casterPad.rotation.y = tSec * 6.5;
+    st.casterPad.scale.setScalar(1 + Math.sin(tSec * 16) * 0.12);
+
+    st.rings.forEach((r, idx) => {
+      r.position.z = ((r.position.z + dt * 16) % st.dist);
+      r.rotation.z = tSec * 10 + idx;
+      const pulse = 0.85 + Math.sin(tSec * 20 + idx) * 0.25;
+      r.scale.setScalar(pulse);
+    });
+
+    st.impactGroup.rotation.y = tSec * 8.5;
+    if(st.unitId === 'ambu'){
+      st.subParts.forEach((sp, i) => {
+        if(i > 1){
+          sp.position.y = 0.4 + ((sp.position.y + dt * 3.2) % 4.6);
+        }
+      });
+    } else if(st.unitId === 'heli'){
+      st.subParts.forEach((sp, i) => {
+        sp.rotation.z = tSec * (10 + i * 2);
+        sp.position.x = Math.sin(tSec * 12 + i) * 0.22;
+      });
+    } else if(st.unitId === 'police'){
+      st.beamGroup.position.x = st.originPos.x + (Math.random() - 0.5) * 0.14;
+      st.beamGroup.position.z = st.originPos.z + (Math.random() - 0.5) * 0.14;
+    }
+
+    if(activeMissionObj && activeMissionObj.hitPending){
+      if(activeMissionObj.spec.type === 'fire'){
+        const shrink = Math.max(0.18, 1 - p * 0.85);
+        activeMissionObj.animParts.forEach(fl => fl.scale.setScalar(shrink));
+      } else if(activeMissionObj.spec.type === 'rock'){
+        activeMissionObj.root.position.x = activeMissionObj.spec.pos.x + Math.sin(tSec * 55) * 0.22;
+      } else if(activeMissionObj.spec.type === 'heal' || activeMissionObj.spec.type === 'air'){
+        activeMissionObj.root.position.y = Math.abs(Math.sin(tSec * 9)) * 0.55;
+      }
+    }
+    if(villainObj && villainObj.hitPending && villainObj.state === 'patrol'){
+      villainObj.root.position.x = villainObj.pos.x + Math.sin(tSec * 50) * 0.28;
+      villainObj.root.rotation.y += dt * 14;
+    }
+
+    st.particleTick += dt;
+    if(st.particleTick >= 0.085){
+      st.particleTick = 0;
+      const colMap = {
+        fire: ['#339af0', '#a5d8ff', '#ffffff'],
+        police: ['#ffd43b', '#00e5ff', '#ffffff'],
+        ambu: ['#ff6b8b', '#63e6be', '#fff0f6'],
+        heli: ['#38d9a9', '#96f2d7', '#ffd43b'],
+        combiner: ['#ff4d4f', '#ffd43b', '#339af0', '#ff6b8b', '#51cf66']
+      };
+      const palette = colMap[st.unitId] || colMap.combiner;
+      for(let k = 0; k < 4; k++){
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 2.5 + Math.random() * 5.0;
+        addParticle(
+          st.targetPos.x + (Math.random() - 0.5) * 1.6,
+          1.0 + Math.random() * 1.5,
+          st.targetPos.z + (Math.random() - 0.5) * 1.6,
+          palette[k % palette.length], 1.1,
+          Math.cos(angle) * spd, 3.5 + Math.random() * 4.5, Math.sin(angle) * spd, 0.65
+        );
+      }
+    }
+
+    if(p >= 0.78 && !st.climaxTriggered){
+      st.climaxTriggered = true;
+      if(typeof st.onClimaxCallback === 'function'){
+        st.onClimaxCallback();
+      }
+    }
+
+    if(p > 0.85){
+      const fade = Math.max(0.01, (1 - p) / 0.15);
+      st.beamGroup.scale.set(fade, fade, 1);
+      st.impactGroup.scale.setScalar(fade);
+    }
+
+    if(st.elapsed >= st.duration){
+      skillStreamGroup.remove(st.root);
+      st.root.traverse(obj => {
+        if(obj.geometry) obj.geometry.dispose();
+        if(obj.material && obj.material.dispose) obj.material.dispose();
+      });
+    }
+  }
+  state.skillStreams = state.skillStreams.filter(st => st.elapsed < st.duration);
+}
+
+function fireActiveSkill(preferredTarget='auto'){
+  if(state.worldState !== 'normal' && state.worldState !== 'combined') return;
+  if(state.skillStreams.length > 0) return;
+
+  const isComb = state.worldState === 'combined';
+  let actor = isComb ? combinerInstance : unitInstances[state.activeUnit];
+
+  let hitVillain = false, hitMission = false;
+  let targetPos = null;
+
+  const vDist = (villainObj && villainGroup.visible && villainObj.state === 'patrol')
+    ? actor.pos.distanceTo(villainObj.pos) : Infinity;
+  const mDist = activeMissionObj
+    ? actor.pos.distanceTo(activeMissionObj.spec.pos) : Infinity;
+
+  if(preferredTarget !== 'mission' && vDist <= 15.0 && (preferredTarget === 'villain' || vDist <= mDist)){
+    if(vDist > 7.2) storyWarpNearTarget(actor, villainObj.pos, 5.2);
+    const fwd = villainObj.pos.clone().sub(actor.pos).normalize();
+    actor.heading = Math.atan2(fwd.x, fwd.z);
+    if(actor.container) actor.container.rotation.y = actor.heading;
+    targetPos = villainObj.pos.clone();
+    hitVillain = true;
+  } else if(preferredTarget !== 'villain' && activeMissionObj && mDist <= 15.5){
+    if(!isComb && state.activeUnit !== activeMissionObj.spec.bestUnit){
+      actor = autoSwitchToMissionUnit(activeMissionObj.spec.bestUnit, true);
+    }
+    if(actor.pos.distanceTo(activeMissionObj.spec.pos) > 7.2){
+      storyWarpNearTarget(actor, activeMissionObj.spec.pos, 5.0);
+    }
+    const fwd = activeMissionObj.spec.pos.clone().sub(actor.pos).normalize();
+    actor.heading = Math.atan2(fwd.x, fwd.z);
+    if(actor.container) actor.container.rotation.y = actor.heading;
+    targetPos = activeMissionObj.spec.pos.clone();
+    if(!activeMissionObj.hitPending){
+      hitMission = true;
+      activeMissionObj.hitPending = true;
+    }
+  }
+
+  const unitKey = isComb ? 'combiner' : state.activeUnit;
+  const sp = isComb ? UNITS.combiner : actor.spec;
+  actor.skillTimer = unitKey === 'combiner' ? 2.55 : 2.25;
+  actor.speed = 0;
+  clearRoute();
+  storyFocus(null); // 필살기 발사 중에는 화살표 숨김
+
+  if(!targetPos){
+    const fwd = new THREE.Vector3(Math.sin(actor.heading), 0, Math.cos(actor.heading));
+    targetPos = actor.pos.clone().add(fwd.multiplyScalar(9.5));
+  }
+
+  speak(sp.skillCry);
+  showBanner(`⚡ ${sp.skillIcon} ${sp.skillName} 발사! ⚡`, 2100);
+
+  if(hitVillain && villainObj && !villainObj.hitPending){
+    villainObj.hitPending = true;
+    createSustainedSkillStream(unitKey, actor.pos, targetPos, () => {
+      villainObj.hitPending = false;
+      defeatVillain();
+    });
+  } else if(hitMission){
+    createSustainedSkillStream(unitKey, actor.pos, targetPos, () => {
+      completeCurrentMission();
+    });
+  } else {
+    createSustainedSkillStream(unitKey, actor.pos, targetPos, null);
+  }
+}
+
+const MAX_PARTICLES = 240;
+const particleGeo = new THREE.OctahedronGeometry(0.2, 0);
+const particleMats = new Map();
+function particleMat(hex){
+  let mat = particleMats.get(hex);
+  if(!mat){
+    mat = carPaint(hex, {glow: 0.9});
+    mat.userData.shared = true;
+    particleMats.set(hex, mat);
+  }
+  return mat;
+}
+function addParticle(x, y, z, hex, size, vx, vy, vz, life){
+  if(state.particles.length >= MAX_PARTICLES) return;
+  const mesh = new THREE.Mesh(particleGeo, particleMat(hex));
+  mesh.position.set(x, y, z);
+  fxGroup.add(mesh);
+  state.particles.push({mesh, vx, vy, vz, life, size});
+}
+
+function spawnBurst(x, y, z, hex = '#ffd43b', count = 18){
+  for(let i = 0; i < count; i++){
+    const a = (Math.PI * 2 * i) / count;
+    const spd = 3 + Math.random() * 4.5;
+    addParticle(x, y, z, hex, 0.9, Math.cos(a) * spd, 2.5 + Math.random() * 3.5, Math.sin(a) * spd, 0.75);
+  }
+}
+
+function spawnMegaCelebrationBurst(x, y, z){
+  const colors = ['#ffd43b', '#ff4d4f', '#339af0', '#ff6b8b', '#51cf66', '#cc5de8', '#ffffff'];
+  for(let i = 0; i < 64; i++){
+    const a = (Math.PI * 2 * i) / 64 + (Math.random() - 0.5) * 0.1;
+    const spd = 3.5 + Math.random() * 8.5;
+    addParticle(x, y, z, colors[i % colors.length], 1.2 + (i % 3) * 0.3,
+      Math.cos(a) * spd, 4.5 + Math.random() * 7.5, Math.sin(a) * spd, 1.25);
+  }
+  setTimeout(() => {
+    if(disposed) return;
+    for(let i = 0; i < 36; i++){
+      const a = (Math.PI * 2 * i) / 36;
+      const spd = 4 + Math.random() * 6;
+      addParticle(x, y + 2.2, z, colors[(i + 2) % colors.length], 1.3,
+        Math.cos(a) * spd, 4.0 + Math.random() * 5.0, Math.sin(a) * spd, 1.1);
+    }
+  }, 240);
+}
+
+// [목소리 높이, 빠르기] — 말하는 친구마다 조금씩 다르게
+const SPEAKER_TONE = {guide:[1.08,1.02],fire:[.83,1.0],police:[1.13,1.16],medic:[1.23,.95],
+  pilot:[1.32,1.08],bubble:[1.58,1.2],speed:[1.38,1.32],cloud:[.68,.86],mecha:[.61,.89]};
+function hostWindow(){
+  try{ if(window.parent && window.parent !== window && window.parent.document) return window.parent; }catch{}
+  return window;
+}
+function stopSpeech(){
+  try{ hostWindow().SihyeonVoice?.stop?.(); }catch{}
+  try{ window.speechSynthesis?.cancel?.(); }catch{}
+}
+function speak(text, speaker = 'guide'){
+  if(!state.sound) return;
+  const [pitch, rate] = SPEAKER_TONE[speaker] || SPEAKER_TONE.guide;
+  // 놀이터 안에서는 놀이터의 목소리 엔진(언어 설정 포함)을 그대로 쓴다
+  try{
+    const shared = hostWindow().SihyeonVoice;
+    if(shared?.speak){ shared.speak(text, {lang:'ko-KR', rate, pitch})?.catch?.(() => {}); return; }
+  }catch{}
+  if(typeof window.speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance !== 'function') return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.pitch = pitch; u.rate = rate;
+    const koVoices = window.speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang));
+    if(koVoices.length) u.voice = koVoices[(speaker === 'medic' ? 1 : speaker === 'bubble' ? 2 : 0) % koVoices.length];
+    window.speechSynthesis.speak(u);
+  }catch{}
+}
+function setSound(on, announce){
+  state.sound = Boolean(on);
+  $('soundIcon').textContent = state.sound ? '🔊' : '🔇';
+  $('soundBtn').setAttribute('aria-pressed', String(state.sound));
+  $('soundBtn').setAttribute('aria-label', state.sound ? '소리 끄기' : '소리 켜기');
+  try{ window.localStorage.setItem(STORAGE_SOUND, state.sound ? 'on' : 'off'); }catch{}
+  if(!state.sound) stopSpeech();
+  else if(announce) playTone(660, 0.12, 'triangle', 880);
+}
+
+function playTone(freq, dur, type = 'triangle', slideTo = null, delay = 0){
+  if(!state.sound) return;
+  try{
+    if(!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const ac = state.audioCtx;
+    if(ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.001, t0);
+    g.gain.exponentialRampToValueAtTime(0.085, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }catch{}
+}
+
+function playContinuousSkillSound(unitId, duration = 2.2){
+  if(!state.sound) return;
+  if(unitId === 'fire'){
+    for(let i = 0; i < 9; i++){
+      playTone(320 + (i % 3) * 90, 0.28, 'sine', 680 + i * 30, i * 0.21);
+    }
+  } else if(unitId === 'police'){
+    for(let i = 0; i < 10; i++){
+      playTone(880 - (i % 2) * 240, 0.22, 'sawtooth', 420 + i * 60, i * 0.19);
+    }
+  } else if(unitId === 'ambu'){
+    const healNotes = [523.3, 659.3, 784.0, 987.8, 1046.5, 784.0, 1046.5, 1318.5];
+    healNotes.forEach((f, i) => playTone(f, 0.32, 'triangle', f * 1.06, i * 0.24));
+  } else if(unitId === 'heli'){
+    for(let i = 0; i < 9; i++){
+      playTone(260 + i * 55, 0.30, 'triangle', 540 + i * 70, i * 0.21);
+    }
+  } else {
+    for(let i = 0; i < 10; i++){
+      playTone(330 + i * 65, 0.30, 'sawtooth', 780 + i * 80, i * 0.22);
+      playTone(523.3 + i * 40, 0.30, 'triangle', 1046.5, i * 0.22);
+    }
+  }
+}
+
+function playFanfare(toRobot){
+  const notes = toRobot ? [261.6, 329.6, 392.0, 523.3, 659.3, 784.0] : [659.3, 523.3, 392.0, 261.6];
+  notes.forEach((f, i) => playTone(f, 0.20, 'triangle', f * 1.05, i * 0.11));
+}
+
+function playMegaFanfare(){
+  const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51];
+  const delays = [0, 0.11, 0.22, 0.34, 0.52, 0.65, 0.80];
+  melody.forEach((f, i) => {
+    playTone(f, 0.26, 'triangle', f * 1.03, delays[i]);
+    playTone(f * 0.5, 0.26, 'sine', f * 0.52, delays[i]);
+  });
+}
+
+/* ============================================================================
+ * 8. 3D 화면 터치 처리
+ * ============================================================================ */
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
+function handleCanvasTap(clientX, clientY){
+  $('cityNavBar').classList.remove('open');
+  if((state.worldState !== 'normal' && state.worldState !== 'combined') || state.skillStreams.length > 0) return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+
+  if(villainObj && villainGroup.visible && villainObj.state === 'patrol'){
+    const vHits = raycaster.intersectObjects(villainGroup.children, true);
+    if(vHits.length > 0){
+      startChaseVillain();
+      return;
+    }
+  }
+  if(activeMissionObj){
+    const mHits = raycaster.intersectObjects(missionGroup.children, true);
+    if(mHits.length > 0){
+      startAutoDispatchToMission();
+      return;
+    }
+  }
+  if(state.worldState === 'normal' && !story.active){
+    const uHits = raycaster.intersectObjects(unitsGroup.children, true);
+    for(const h of uHits){
+      let obj = h.object;
+      while(obj && !obj.userData?.unitKey) obj = obj.parent;
+      if(obj?.userData?.unitKey){
+        const k = obj.userData.unitKey;
+        if(k !== state.activeUnit) selectActiveUnit(k, true);
+        else {
+          const u = unitInstances[k];
+          spawnBurst(u.pos.x, 1.5, u.pos.z, u.spec.secondary, 12);
+          playTone(660, 0.12, 'triangle', 880);
+          speak(u.mode === 'robot' ? u.spec.roboName + ' 출동 준비 완료!' : u.spec.vehName + ' 부릉부릉!');
+        }
+        return;
+      }
+    }
+  }
+  if(!story.active){
+    const wHits = raycaster.intersectObjects(worldGroup.children, true);
+    for(const h of wHits){
+      let obj = h.object;
+      while(obj && !obj.userData?.placeId) obj = obj.parent;
+      if(obj?.userData?.placeId){
+        navigateToPlace(obj.userData.placeId);
+        return;
+      }
+    }
+  }
+}
+
+function startChaseVillain(){
+  if(!['normal','combined'].includes(state.worldState) || !villainObj || villainObj.state !== 'patrol' || state.skillStreams.length > 0) return;
+  const actor = state.worldState === 'combined' ? combinerInstance : unitInstances[state.activeUnit];
+  if(actor.pos.distanceTo(villainObj.pos) <= SKILL_RANGE){
+    fireActiveSkill('villain');
+    return;
+  }
+  clearRoute();
+  state.chasingVillain = true;
+  state.autoFireTarget = 'villain';
+  state.chaseRefresh = 0;
+  state.destinationName = villainObj.name;
+  speak(`거기 서라 ${villainObj.name}! 레스큐 팀이 출동한다!`,'police');
+  showBanner(`😈 ${villainObj.name} 추격 개시!`,1800);
+}
+
+function startAutoDispatchToMission(){
+  if(!['normal','combined'].includes(state.worldState) || !activeMissionObj || state.skillStreams.length > 0) return;
+  const m = activeMissionObj;
+  if(state.worldState !== 'combined' && state.activeUnit !== m.spec.bestUnit){
+    selectActiveUnit(m.spec.bestUnit, false);
+  }
+  const actor = state.worldState === 'combined' ? combinerInstance : unitInstances[state.activeUnit];
+  if(actor.pos.distanceTo(m.spec.pos) <= SKILL_RANGE){
+    fireActiveSkill('mission');
+    return;
+  }
+  clearRoute();
+  state.autoFireTarget = 'mission';
+  const isHeli = (state.worldState !== 'combined' && state.activeUnit === 'heli' && unitInstances.heli.mode === 'vehicle');
+  state.routeQueue = buildSmartRoute(actor.pos, m.spec.pos, isHeli);
+  state.destinationName='구조 현장';refreshRouteVisual();
+  speak(`${UNITS[state.activeUnit].vehName}, 사건 현장으로 출동합니다!`);
+  showBanner(`🚨 ${UNITS[state.activeUnit].icon}➔${m.spec.actionIcon} 출동!`, 1600);
+}
+
+/* ============================================================================
+ * 9. 메인 업데이트 루프 (필살기 발사 중 조작 홀드 & 시네마틱 카메라 포함)
+ * ============================================================================ */
+function constrainToBridgeOrBank(prevPos, newPos, isHeli = false){
+  if(isHeli) return;
+  if(newPos.z > RIVER_Z - 3.3 && newPos.z < RIVER_Z + 3.3){
+    const distWest = Math.abs(newPos.x - WEST_BRIDGE_X);
+    const distEast = Math.abs(newPos.x - EAST_BRIDGE_X);
+    const onWestBridge = distWest < 2.45;
+    const onEastBridge = distEast < 2.45;
+    if(!onWestBridge && !onEastBridge){
+      if(distWest < 8.5){
+        newPos.x += Math.sign(WEST_BRIDGE_X - newPos.x) * 0.42;
+      } else if(distEast < 8.5){
+        newPos.x += Math.sign(EAST_BRIDGE_X - newPos.x) * 0.42;
+      }
+      newPos.z = prevPos.z < RIVER_Z ? RIVER_Z - 3.35 : RIVER_Z + 3.35;
+    }
+  }
+}
+
+function animateUnitMesh(u, dt, tSec){
+  if(u.skillTimer > 0) u.skillTimer = Math.max(0, u.skillTimer - dt);
+  for(const w of u.veh.wheels) w.rotation.x += u.speed * dt * 2.2;
+  if(u.veh.rotor) u.veh.rotor.rotation.y = tSec * (u.skillTimer > 0 ? 32 : 16);
+  if(u.veh.tailRotor) u.veh.tailRotor.rotation.x = tSec * 20;
+  if(u.key === 'heli' && u.mode === 'vehicle'){
+    u.veh.root.position.y = Math.sin(tSec * 3.5 + u.phase) * 0.18 + (u.skillTimer > 0 ? 0.35 : 0);
+  }
+  const rb = u.robo;
+  const walking = Math.abs(u.speed) > 0.25;
+  const swing = walking ? Math.sin(tSec * 11 + u.phase) * 0.5 : 0;
+  const bob = walking ? Math.abs(Math.sin(tSec * 11 + u.phase)) * 0.18 : Math.sin(tSec * 3 + u.phase) * 0.05;
+  const skillRaise = u.skillTimer > 0 ? -1.45 + Math.sin(tSec * 18) * 0.12 : 0;
+  rb.torso.position.y = 2.95 + rb.hoverOffset + bob;
+  rb.armL.rotation.x = swing + skillRaise;
+  rb.armR.rotation.x = -swing + skillRaise;
+  rb.legL.rotation.x = -swing * 0.85;
+  rb.legR.rotation.x = swing * 0.85;
+  if(rb.backRotor) rb.backRotor.rotation.y = tSec * (u.skillTimer > 0 ? 18 : 5);
+}
+
+function updateVillainAI(dt, tSec){
+  if(!villainObj) return;
+  if(villainObj.state === 'patrol'){
+    if(villainObj.hitPending) return;
+    if(story.active && story.stage==='action' && story.beat?.type==='villain')return;
+    const target = VILLAIN_WAYPOINTS[villainObj.wpIdx];
+    const dx = target.x - villainObj.pos.x, dz = target.z - villainObj.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if(dist < 1.0){
+      villainObj.wpIdx = (villainObj.wpIdx + 1) % VILLAIN_WAYPOINTS.length;
+    } else {
+      villainObj.heading = Math.atan2(dx, dz);
+      const spd = villainObj.kind==='speed'?6.5:villainObj.kind==='cloud'?3.5:villainObj.kind==='bubble'?4.0:4.4;
+      villainObj.pos.x += Math.sin(villainObj.heading) * spd * dt;
+      villainObj.pos.z += Math.cos(villainObj.heading) * spd * dt;
+    }
+    const floatY=villainObj.kind==='cloud'?2.3:villainObj.kind==='bubble'?1.35:.0;
+    villainObj.root.position.set(villainObj.pos.x,floatY+Math.abs(Math.sin(tSec*7))*.15,villainObj.pos.z);
+    villainObj.root.rotation.y = villainObj.heading;
+    villainObj.clawL.rotation.z = Math.sin(tSec * 6) * 0.4;
+    villainObj.clawR.rotation.z = -Math.sin(tSec * 6) * 0.4;
+  } else if(villainObj.state === 'blasted'){
+    villainObj.blastTimer += dt;
+    villainObj.root.position.y += 18 * dt;
+    villainObj.root.rotation.y += 15 * dt;
+    villainObj.root.rotation.x += 8 * dt;
+    if(villainObj.blastTimer >= (story.active?999:12)){
+      villainObj.state = 'patrol';villainObj.hitPending=false;
+      villainObj.wpIdx = (villainObj.wpIdx + 2) % VILLAIN_WAYPOINTS.length;
+      villainObj.pos.copy(VILLAIN_WAYPOINTS[villainObj.wpIdx]);
+      villainObj.root.position.copy(villainObj.pos);
+      villainObj.root.rotation.set(0, 0, 0);
+      showBanner(`😈 앗! ${villainObj.name}가 다시 나타났어요!`,2000);
+    }
+  }
+}
+
+function checkMagneticParking(lead, dt){
+  if(Math.hypot(state.joyX, state.joyY) > 0.08 || state.routeQueue.length > 0 || state.chasingVillain) return;
+
+  for(const spot of parkingSpots){
+    const d = Math.hypot(lead.pos.x - spot.px, lead.pos.z - spot.pz);
+    if(d < 2.25){
+      lead.pos.x += (spot.px - lead.pos.x) * Math.min(1, dt * 7);
+      lead.pos.z += (spot.pz - lead.pos.z) * Math.min(1, dt * 7);
+      let hDiff = spot.pRot - lead.heading;
+      while(hDiff > Math.PI) hDiff -= Math.PI * 2;
+      while(hDiff < -Math.PI) hDiff += Math.PI * 2;
+      lead.heading += hDiff * Math.min(1, dt * 7);
+
+      if(d < 0.72 && state.lastParkedId !== spot.id){
+        state.lastParkedId = spot.id;
+        spawnBurst(spot.px, 1.4, spot.pz, spot.roofColor, 26);
+        playFanfare(true);
+        speak(spot.parkVoice);
+        showBanner(`🅿️ [${spot.icon} ${spot.name}] 주차 성공!`, 2200);
+      }
+      return;
+    }
+  }
+  state.lastParkedId = null;
+}
+
+function checkAutoSwitchNearMission(){
+  if(state.worldState !== 'normal' || !activeMissionObj || activeMissionObj.hitPending || state.skillStreams.length > 0) return;
+  if(story.active && story.beat && story.beat.type !== 'mission') return;
+  const lead = unitInstances[state.activeUnit];
+  const dist = lead.pos.distanceTo(activeMissionObj.spec.pos);
+  if(dist <= 8.8 && state.activeUnit !== activeMissionObj.spec.bestUnit){
+    autoSwitchToMissionUnit(activeMissionObj.spec.bestUnit, true);
+  }
+}
+
+let alertUiKey = '';
+function updateAlertRowUI(){
+  const actor = state.worldState === 'combined' ? combinerInstance : unitInstances[state.activeUnit];
+  const sp = state.worldState === 'combined' ? UNITS.combiner : actor.spec;
+
+  const villainOut = Boolean(villainObj && villainGroup.visible && villainObj.state === 'patrol');
+  const missionOut = Boolean(activeMissionObj && !activeMissionObj.hitPending);
+  const vDist = villainOut ? actor.pos.distanceTo(villainObj.pos) : Infinity;
+  const mDist = missionOut ? actor.pos.distanceTo(activeMissionObj.spec.pos) : Infinity;
+  const nearVillain = vDist <= SKILL_RANGE;
+  const nearMission = mDist <= SKILL_RANGE;
+
+  // 위쪽에는 지금 가장 중요한 알림 딱 1개만 보여준다
+  const showing = (missionOut && (!nearVillain || mDist <= vDist)) ? 'mission' : (villainOut ? 'villain' : 'none');
+  const canFireTarget = (nearVillain || nearMission) && state.skillStreams.length === 0;
+  const mSpec = missionOut ? activeMissionObj.spec : null;
+
+  const key = [showing, mSpec ? mSpec.id : '', nearMission, nearVillain, sp.skillIcon, canFireTarget].join('|');
+  if(key === alertUiKey) return;
+  alertUiKey = key;
+
+  const vBtn = $('villainAlertBtn'), mBtn = $('missionAlertBtn');
+  mBtn.style.display = showing === 'mission' ? 'flex' : 'none';
+  vBtn.style.display = showing === 'villain' ? 'flex' : 'none';
+  if(showing === 'mission'){
+    $('missionIcon').textContent = mSpec.icon;
+    $('missionActionIcon').textContent = mSpec.actionIcon;
+    mBtn.classList.toggle('readyToFire', nearMission);
+    $('missionText').textContent = nearMission ? mSpec.readyTitle : mSpec.title;
+  } else if(showing === 'villain'){
+    $('villainFormula').innerHTML = `😈<b>➔</b>${sp.skillIcon}`;
+    vBtn.classList.toggle('readyToFire', nearVillain);
+    $('villainText').textContent = nearVillain ? '눌러!' : '잡자!';
+  }
+
+  // 목표 가까이 오면 기술 버튼을 크게 강조하고 "눌러!" 화살표를 띄운다
+  $('skillBtn').classList.toggle('highlightSkill', canFireTarget);
+  $('skillPressCallout').classList.toggle('show', canFireTarget);
+  if(canFireTarget) $('calloutTxt').textContent = `${nearMission ? mSpec.icon : '😈'} 눌러!`;
+}
+
+// ★ 2.3초 지속 필살기 발사 중에는 시전자와 타격 지점의 중앙을 비추는 시네마틱 카메라 작동! ★
+function applyCameraFollow(actorPos, dt, defaultHeight, defaultDist){
+  if(state.skillStreams.length > 0){
+    const st = state.skillStreams[0];
+    const midX = (st.originPos.x + st.targetPos.x) * 0.5;
+    const midZ = (st.originPos.z + st.targetPos.z) * 0.5;
+    // 빔이 옆모습/대각선으로 시원하게 보이도록 카메라 오프셋 계산
+    const camX = midX + 3.2;
+    const camY = 9.8;
+    const camZ = midZ + 12.8;
+    camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 7);
+    camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 7);
+    camera.position.z += (camZ - camera.position.z) * Math.min(1, dt * 7);
+    camera.lookAt(midX, 1.35, midZ);
+  } else {
+    // 세로로 긴 화면에서는 조금 더 멀리서 비춰 양옆 길이 보이게 한다
+    const tall = camera.aspect < 1 ? 1.35 : 1;
+    defaultHeight *= tall; defaultDist *= tall;
+    camera.position.x += (actorPos.x - camera.position.x) * Math.min(1, dt * 6);
+    camera.position.y += (defaultHeight - camera.position.y) * Math.min(1, dt * 6);
+    camera.position.z += (actorPos.z + defaultDist - camera.position.z) * Math.min(1, dt * 6);
+    camera.lookAt(actorPos.x, 1.1, actorPos.z);
+  }
+}
+
+function update(dt, now){
+  const tSec = now * 0.001;
+  const isFiringSkill = state.skillStreams.length > 0;
+
+  if(dinerBurgerIcon) dinerBurgerIcon.rotation.y = tSec * 1.8;
+  for(const anim of sceneryAnim){
+    if(anim.type==='glow') anim.obj.material.opacity=.11+Math.sin(tSec*1.6+anim.offset)*.06;
+    else if(anim.type==='traffic'){
+      const go=Math.sin(tSec*.65+anim.offset)>0;
+      anim.green.material.emissiveIntensity=go?.85:.08;
+      anim.red.material.emissiveIntensity=go?.08:.9;
+    }
+  }
+  for(const cloud of skylineClouds) cloud.obj.position.x=cloud.x+Math.sin(tSec*cloud.drift)*1.6;
+  for(const car of backgroundTraffic){
+    const target=car.route[car.next], pos=car.obj.position;
+    const dx=target.x-pos.x,dz=target.z-pos.z,dist=Math.hypot(dx,dz);
+    if(dist<.35){car.next=(car.next+1)%car.route.length;continue;}
+    const desired=Math.atan2(dx,dz);
+    let diff=desired-car.heading;while(diff>Math.PI)diff-=Math.PI*2;while(diff< -Math.PI)diff+=Math.PI*2;
+    car.heading+=diff*Math.min(1,dt*6);
+    const step=Math.min(dist,car.speed*dt);
+    pos.x+=dx/dist*step;pos.z+=dz/dist*step;
+    car.obj.rotation.y=car.heading;
+  }
+
+  updateVillainAI(dt, tSec);
+  updateSustainedSkillStreams(dt, tSec);
+  storyTick(dt);
+
+  if(animeStudioGroup.visible){
+    studioRing1.rotation.z = tSec * 3.5;
+    studioRing2.rotation.z = -tSec * 2.5;
+    studioCylinder.rotation.y = tSec * 1.6;
+  }
+
+  if(activeMissionObj && !activeMissionObj.hitPending){
+    activeMissionObj.alertRing.scale.setScalar(1 + Math.sin(tSec * 5) * 0.08);
+    activeMissionObj.animParts.forEach((part, idx) => {
+      part.position.y += Math.sin(tSec * 6 + idx) * 0.007;
+      part.rotation.y = Math.sin(tSec * 3 + idx) * 0.25;
+    });
+  }
+
+  // 1) 단일 변신 컷신
+  if(state.worldState === 'unit_cutscene'){
+    state.cutsceneTimer += dt;
+    const p = Math.min(1, state.cutsceneTimer / state.cutsceneDuration);
+    const u = state.cutsceneUnit;
+
+    if(p >= 0.45 && !state.cutsceneSwapped){
+      state.cutsceneSwapped = true;
+      flashScreen();
+      setUnitForm(u, state.cutsceneTargetMode);
+      spawnBurst(u.pos.x, 1.5, u.pos.z, '#00e5ff', 24);
+    }
+
+    const jumpY = Math.sin(p * Math.PI) * 1.3;
+    u.container.position.set(u.pos.x, jumpY, u.pos.z);
+    u.container.rotation.y = u.heading + p * Math.PI * 2;
+    animateUnitMesh(u, dt, tSec);
+
+    if(p < 0.35){
+      camera.position.set(u.pos.x + Math.sin(u.heading + 0.3) * 3.6, 0.9 + p * 1.2, u.pos.z + Math.cos(u.heading + 0.3) * 3.6);
+      camera.lookAt(u.pos.x, 0.8 + jumpY * 0.5, u.pos.z);
+    } else if(p < 0.72){
+      const orbitA = u.heading + (p - 0.35) * 4.2;
+      camera.position.set(u.pos.x + Math.sin(orbitA) * 4.8, 2.0 + jumpY * 0.5, u.pos.z + Math.cos(orbitA) * 4.8);
+      camera.lookAt(u.pos.x, 1.3 + jumpY * 0.6, u.pos.z);
+    } else {
+      camera.position.set(u.pos.x + Math.sin(u.heading - 0.25) * 3.8, 1.45, u.pos.z + Math.cos(u.heading - 0.25) * 3.8);
+      camera.lookAt(u.pos.x, state.cutsceneTargetMode === 'robot' ? 1.65 : 0.85, u.pos.z);
+    }
+
+    if(p >= 1){
+      animeStudioGroup.visible = false;
+      u.container.position.copy(u.pos);
+      u.container.rotation.y = u.heading;
+      state.worldState = 'normal';
+      updateAllUI();
+    }
+  }
+  // 3) 4대 집결 합체 컷신
+  else if(state.worldState === 'combining'){
+    state.cutsceneTimer += dt;
+    const p = Math.min(1, state.cutsceneTimer / state.cutsceneDuration);
+    const center = combinerInstance.pos;
+
+    const gatherT = Math.min(1, p / 0.65);
+    const liftY = p > 0.45 ? Math.sin(((p - 0.45) / 0.55) * Math.PI) * 2.2 : 0;
+
+    UNIT_KEYS.forEach((k, idx) => {
+      const u = unitInstances[k];
+      const swirlAngle = (Math.PI * 2 * idx) / 4 + p * Math.PI * 3;
+      const radius = (1 - gatherT) * 3.2;
+      u.container.position.set(center.x + Math.cos(swirlAngle) * radius, liftY, center.z + Math.sin(swirlAngle) * radius);
+      u.container.rotation.y = swirlAngle + Math.PI / 2;
+    });
+
+    camera.position.set(center.x + Math.sin(p * 2) * 7.5, 3.8 + liftY * 0.5, center.z + Math.cos(p * 2) * 7.5);
+    camera.lookAt(center.x, 1.6 + liftY * 0.6, center.z);
+
+    if(p >= 1){
+      animeStudioGroup.visible = false;
+      flashScreen();
+      unitsGroup.visible = false;
+      activeIndicatorGroup.visible = false;
+      combinerGroup.visible = true;
+      combinerGroup.position.copy(center);
+      combinerGroup.rotation.y = combinerInstance.heading;
+      spawnBurst(center.x, 2.4, center.z, '#ffd43b', 34);
+      state.worldState = 'combined';
+      updateAllUI();
+    }
+  }
+  // 4) 합체 로봇 조작 상태
+  else if(state.worldState === 'combined'){
+    const c = combinerInstance;
+    const mag = Math.hypot(state.joyX, state.joyY);
+    const prevPos = c.pos.clone();
+
+    // ★ 필살기 발사 중에는 이동을 잠가서 빔과 몸통이 어긋나지 않게 고정! ★
+    if(isFiringSkill){
+      c.speed = 0;
+    } else if(mag > 0.08){
+      clearRoute();
+      const targetH = Math.atan2(state.joyX, state.joyY);
+      let diff = targetH - c.heading;
+      while(diff > Math.PI) diff -= Math.PI * 2;
+      while(diff < -Math.PI) diff += Math.PI * 2;
+      c.heading += diff * Math.min(1, dt * 7);
+      c.speed = mag * 9.5;
+      c.pos.x = Math.max(-34, Math.min(34, c.pos.x + Math.sin(c.heading) * c.speed * dt));
+      c.pos.z = Math.max(-28, Math.min(28, c.pos.z + Math.cos(c.heading) * c.speed * dt));
+      constrainToBridgeOrBank(prevPos, c.pos, false);
+    } else if(state.chasingVillain && villainObj && villainObj.state === 'patrol'){
+      if(c.pos.distanceTo(villainObj.pos)<=6.2){
+        clearRoute();c.speed=0;
+        if(!story.active)fireActiveSkill('villain');
+      }else{
+        refreshChaseRoute(c,dt,false);followRoute(c,dt,10.3,false);
+      }
+    } else if(state.routeQueue.length){
+      followRoute(c,dt,9.8,false);
+    } else if(state.chasingVillain){clearRoute();
+    } else {
+      c.speed *= Math.pow(0.05, dt);
+    }
+
+    combinerGroup.position.copy(c.pos);
+    combinerGroup.rotation.y = c.heading;
+
+    if(c.skillTimer > 0) c.skillTimer = Math.max(0, c.skillTimer - dt);
+    const rb = c.robo;
+    const walking = Math.abs(c.speed) > 0.2;
+    const swing = walking ? Math.sin(tSec * 8) * 0.45 : 0;
+    const bob = walking ? Math.abs(Math.sin(tSec * 8)) * 0.22 : Math.sin(tSec * 2.5) * 0.06;
+    const skillPose = c.skillTimer > 0 ? -1.42 : 0;
+    rb.torso.position.y = 2.95 + bob;
+    rb.armL.rotation.x = swing + skillPose;
+    rb.armR.rotation.x = -swing + skillPose;
+    rb.legL.rotation.x = -swing * 0.85;
+    rb.legR.rotation.x = swing * 0.85;
+
+    applyCameraFollow(c.pos, dt, 14.5, 18.5);
+    updateRouteVisual(dt);
+    updateAlertRowUI();
+  }
+  // 5) 평상시 주행 상태
+  else {
+    checkAutoSwitchNearMission();
+    const curLead = unitInstances[state.activeUnit];
+    const mag = Math.hypot(state.joyX, state.joyY);
+    const prevPos = curLead.pos.clone();
+    const isHeli = (curLead.key === 'heli' && curLead.mode === 'vehicle');
+
+    // ★ 필살기 발사 중(2.3초)에는 차량이 이탈하지 않고 발사 포즈를 고정! ★
+    if(isFiringSkill){
+      curLead.speed = 0;
+    } else if(mag > 0.08){
+      // 조이스틱으로 운전 중일 때는 수동 운전 우선 (이야기 모드여도 일시정지시키지 않음!)
+      state.routeQueue = [];
+      const targetH = Math.atan2(state.joyX, state.joyY);
+      let diff = targetH - curLead.heading;
+      while(diff > Math.PI) diff -= Math.PI * 2;
+      while(diff < -Math.PI) diff += Math.PI * 2;
+      curLead.heading += diff * Math.min(1, dt * 8.5);
+      curLead.speed = mag * (curLead.mode === 'vehicle' ? 11.8 : 8.5);
+      curLead.pos.x = Math.max(-34, Math.min(34, curLead.pos.x + Math.sin(curLead.heading) * curLead.speed * dt));
+      curLead.pos.z = Math.max(-28, Math.min(28, curLead.pos.z + Math.cos(curLead.heading) * curLead.speed * dt));
+      constrainToBridgeOrBank(prevPos, curLead.pos, isHeli);
+    } else if(state.chasingVillain && villainObj && villainObj.state === 'patrol'){
+      if(curLead.pos.distanceTo(villainObj.pos)<=6.2){
+        clearRoute();curLead.speed=0;
+        if(!story.active)fireActiveSkill('villain');
+      }else{
+        refreshChaseRoute(curLead,dt,isHeli);followRoute(curLead,dt,11.2,isHeli);
+      }
+    } else if(state.routeQueue.length){
+      followRoute(curLead,dt,11.5,isHeli);
+    } else if(state.chasingVillain){clearRoute();
+    } else {
+      curLead.speed *= Math.pow(0.05, dt);
+      checkMagneticParking(curLead, dt);
+    }
+
+    if(!story.active && !isFiringSkill && villainObj && villainObj.state === 'patrol' && !villainObj.hitPending && curLead.mode === 'robot' && curLead.pos.distanceTo(villainObj.pos) < 2.4){
+      fireActiveSkill('villain');
+    }
+
+    const followers = UNIT_KEYS.filter(k => k !== state.activeUnit);
+    const cosH = Math.cos(curLead.heading), sinH = Math.sin(curLead.heading);
+    followers.forEach((fKey, idx) => {
+      const f = unitInstances[fKey];
+      if(!isFiringSkill){
+        const [ox, oz] = CONVOY_OFFSETS[idx];
+        let tx = curLead.pos.x + sinH * oz + cosH * ox;
+        let tz = curLead.pos.z + cosH * oz - sinH * ox;
+
+        if(f.key !== 'heli' && (f.pos.z < RIVER_Z) !== (curLead.pos.z < RIVER_Z)){
+          tx = Math.abs(f.pos.x - WEST_BRIDGE_X) <= Math.abs(f.pos.x - EAST_BRIDGE_X) ? WEST_BRIDGE_X : EAST_BRIDGE_X;
+          tz = curLead.pos.z < RIVER_Z ? RIVER_Z - 4.0 : RIVER_Z + 4.0;
+        }
+
+        const dx = tx - f.pos.x, dz = tz - f.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if(dist > 0.55){
+          const moveH = Math.atan2(dx, dz);
+          let hDiff = moveH - f.heading;
+          while(hDiff > Math.PI) hDiff -= Math.PI * 2;
+          while(hDiff < -Math.PI) hDiff += Math.PI * 2;
+          f.heading += hDiff * Math.min(1, dt * 7.5);
+          f.speed = Math.min(12.2, dist * 3.6);
+          const fPrev = f.pos.clone();
+          f.pos.x = Math.max(-34, Math.min(34, f.pos.x + Math.sin(f.heading) * f.speed * dt));
+          f.pos.z = Math.max(-28, Math.min(28, f.pos.z + Math.cos(f.heading) * f.speed * dt));
+          constrainToBridgeOrBank(fPrev, f.pos, f.key === 'heli' && f.mode === 'vehicle');
+        } else {
+          f.speed *= Math.pow(0.05, dt);
+          let hDiff = curLead.heading - f.heading;
+          while(hDiff > Math.PI) hDiff -= Math.PI * 2;
+          while(hDiff < -Math.PI) hDiff += Math.PI * 2;
+          f.heading += hDiff * Math.min(1, dt * 5);
+        }
+      } else {
+        f.speed *= Math.pow(0.05, dt);
+      }
+    });
+
+    const minSep = 1.75;
+    for(let i = 0; i < UNIT_KEYS.length; i++){
+      for(let j = i + 1; j < UNIT_KEYS.length; j++){
+        const a = unitInstances[UNIT_KEYS[i]], b = unitInstances[UNIT_KEYS[j]];
+        const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if(dist < minSep && dist > 0.001){
+          const overlap = (minSep - dist) * 0.5;
+          const nx = dx / dist, nz = dz / dist;
+          if(a.key === state.activeUnit){ b.pos.x += nx * overlap * 1.8; b.pos.z += nz * overlap * 1.8; }
+          else if(b.key === state.activeUnit){ a.pos.x -= nx * overlap * 1.8; a.pos.z -= nz * overlap * 1.8; }
+          else { a.pos.x -= nx * overlap; a.pos.z -= nz * overlap; b.pos.x += nx * overlap; b.pos.z += nz * overlap; }
+        }
+      }
+    }
+
+    for(const k of UNIT_KEYS){
+      const u = unitInstances[k];
+      u.container.position.copy(u.pos);
+      u.container.rotation.y = u.heading;
+      animateUnitMesh(u, dt, tSec);
+    }
+
+    activeIndicatorGroup.position.copy(curLead.pos);
+    activeIndicatorGroup.userData.ringOuter.rotation.z = tSec * 1.5;
+    activeIndicatorGroup.userData.crownMarker.position.y = (curLead.mode === 'robot' ? 3.2 : 2.3) + Math.sin(tSec * 6) * 0.16;
+    activeIndicatorGroup.userData.crownMarker.rotation.y = tSec * 3;
+
+    const navTarget = state.chasingVillain && villainObj ? villainObj.pos : (activeMissionObj ? activeMissionObj.spec.pos : null);
+    if(navTarget && !isFiringSkill){
+      guideArrowMesh.visible = true;
+      guideArrowMesh.rotation.y = Math.atan2(navTarget.x - curLead.pos.x, navTarget.z - curLead.pos.z);
+    } else {
+      guideArrowMesh.visible = false;
+    }
+
+    applyCameraFollow(curLead.pos, dt, 14.8, 18.5);
+    updateRouteVisual(dt);
+    updateAlertRowUI();
+  }
+
+  const focusPos = state.worldState === 'combined' ? combinerInstance.pos : unitInstances[state.activeUnit].pos;
+  dirLight.position.set(focusPos.x + 18, 34, focusPos.z + 20);
+  dirLight.target.position.copy(focusPos);
+  dirLight.target.updateMatrixWorld();
+
+  let deadParticles = 0;
+  for(const p of state.particles){
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    p.vy -= 11 * dt;
+    p.life -= dt;
+    p.mesh.rotation.y += 6 * dt;
+    p.mesh.scale.setScalar(Math.max(0.01, p.life) * p.size);
+    if(p.life <= 0){ fxGroup.remove(p.mesh); deadParticles++; }
+  }
+  if(deadParticles) state.particles = state.particles.filter(p => p.life > 0);
+}
+
+/* ============================================================================
+ * 10. UI 이벤트 바인딩 및 부트스트랩
+ * ============================================================================ */
+function updateAllUI(){
+  const isComb = state.worldState === 'combined';
+  const lead = unitInstances[state.activeUnit];
+  const sp = isComb ? UNITS.combiner : lead.spec;
+
+  for(const k of UNIT_KEYS){
+    const btn = document.querySelector(`.unitBtn[data-unit="${k}"]`);
+    if(!btn) continue;
+    const on = !isComb && state.activeUnit === k;
+    btn.classList.toggle('active', on);
+    btn.classList.toggle('isRobot', unitInstances[k].mode === 'robot');
+    btn.setAttribute('aria-pressed', String(on));
+  }
+
+  document.body.classList.toggle('combined', isComb);
+  $('skillIcon').textContent = sp.skillIcon;
+  $('skillTxt').textContent = sp.skillShort;
+  $('skillBtn').setAttribute('aria-label', sp.skillName);
+
+  const toRobot = lead.mode === 'vehicle';
+  $('transformIcon').textContent = toRobot ? '🤖' : lead.spec.icon;
+  $('transformBtn').setAttribute('aria-label', toRobot ? '로봇으로 변신' : '차로 변신');
+  $('combineIcon').textContent = isComb ? '🚒' : '👑';
+  $('combineTxt').textContent = isComb ? '분리' : '합체';
+  $('combineBtn').setAttribute('aria-label', isComb ? '합체 풀기' : '네 대 합체');
+
+  alertUiKey = '';
+  updateAlertRowUI();
+  if(story.active) updateStoryGoalIcons();
+}
+
+function honk(){
+  playTone(260,.20,'sawtooth',220);playTone(390,.18,'triangle',350,.12);
+  const sp=state.worldState==='combined'?UNITS.combiner:UNITS[state.activeUnit];
+  showBanner(`📣 ${sp.icon} 빵빵!`,900);
+}
+
+/* 화면 크기 · 기기 성능에 맞춘 렌더 크기 */
+function applyViewport(){
+  const w = app.clientWidth, h = app.clientHeight;
+  if(!w || !h) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(pixelRatioCap, window.devicePixelRatio || 1));
+  renderer.setSize(w, h, false);
+  if(story.active && story.hintTarget) storyFocus(story.hintTarget, $('storyCue').textContent);
+}
+
+let rafId = 0, running = false, disposed = false, hiddenAt = 0;
+let perfFrames = 0, perfTotal = 0, perfWarmup = 45;
+function frame(now){
+  rafId = 0;
+  if(!running) return;
+  const rawMs = now - state.lastTime;
+  const dt = Math.max(0, Math.min(0.04, rawMs / 1000));
+  state.lastTime = now;
+  update(dt, now);
+  renderer.render(scene, camera);
+
+  // 아주 느린 태블릿에서만 해상도 배율을 2 → 1.5로 한 번 낮춘다 (그 아래로는 흐려지므로 내리지 않는다)
+  if(perfWarmup > 0) perfWarmup--;
+  else if(pixelRatioCap > 1.5 && rawMs < 250){
+    perfTotal += rawMs; perfFrames++;
+    if(perfFrames >= 90){
+      if(perfTotal / perfFrames > 40){
+        pixelRatioCap = Math.max(1.5, pixelRatioCap - 0.5);
+        applyViewport(); perfWarmup = 45;
+      }
+      perfFrames = 0; perfTotal = 0;
+    }
+  }
+  rafId = requestAnimationFrame(frame);
+}
+function startLoop(){
+  if(running || disposed || document.hidden) return;
+  running = true;
+  state.lastTime = performance.now();
+  perfFrames = 0; perfTotal = 0; perfWarmup = 45;
+  rafId = requestAnimationFrame(frame);
+}
+function stopLoop(){
+  running = false;
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+function init(){
+  buildRescueCityWorld();
+  spawnAllFourUnits();
+  buildVillainMecha();
+  spawnActiveMission(0);
+  initStorySystem();
+  setSound(state.sound, false);
+  updateAllUI();
+
+  document.querySelectorAll('.unitBtn').forEach(btn => {
+    btn.onclick = () => selectActiveUnit(btn.dataset.unit, true);
+  });
+  $('placeDrawerBtn').onclick = () => {
+    $('cityNavBar').classList.toggle('open');
+    playTone(520, 0.1, 'triangle', 680);
+  };
+  $('placeShelfClose').onclick = () => $('cityNavBar').classList.remove('open');
+  $('cityNavBar').addEventListener('click', e => { if(e.target === $('cityNavBar')) $('cityNavBar').classList.remove('open'); });
+
+  canvas.addEventListener('pointerdown', e => handleCanvasTap(e.clientX, e.clientY));
+  app.addEventListener('contextmenu', e => e.preventDefault());
+
+  $('hornBtn').onclick = honk;
+  $('villainAlertBtn').onclick = startChaseVillain;
+  $('missionAlertBtn').onclick = startAutoDispatchToMission;
+  $('transformBtn').onclick = triggerActiveUnitTransform;
+  $('combineBtn').onclick = triggerFourUnitCombine;
+  $('skillBtn').onclick = () => {
+    if(story.active && !story.paused && story.beat){
+      if(story.stage === 'moving' && (story.beat.type === 'mission' || story.beat.type === 'villain')){
+        storyHint();
+        return;
+      }
+      if(story.stage === 'action'){
+        fireActiveSkill(story.beat.type === 'mission' ? 'mission' : 'villain');
+        return;
+      }
+    }
+    fireActiveSkill();
+  };
+  $('soundBtn').onclick = () => setSound(!state.sound, true);
+
+  // 조이스틱 (손가락 하나로 끌기)
+  const joyZone = $('joyZone'), joyKnob = $('joyKnob');
+  let pid = null;
+  function moveJoy(cx, cy){
+    const r = joyZone.getBoundingClientRect();
+    const maxR = r.width * 0.36;
+    let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if(d > maxR){ dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+    joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+    state.joyX = dx / maxR; state.joyY = dy / maxR;
+  }
+  function releaseJoy(){
+    pid = null; joyKnob.style.transform = 'translate(0,0)'; state.joyX = 0; state.joyY = 0;
+  }
+  joyZone.addEventListener('pointerdown', e => {
+    pid = e.pointerId;
+    try{ joyZone.setPointerCapture(pid); }catch{}
+    moveJoy(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', e => { if(e.pointerId === pid) moveJoy(e.clientX, e.clientY); });
+  const endJoy = e => { if(e.pointerId === pid) releaseJoy(); };
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+  joyZone.addEventListener('lostpointercapture', endJoy);
+
+  // 첫 손가락 터치에서 소리 잠금 풀기
+  const unlockAudio = () => {
+    try{
+      if(!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(state.audioCtx.state === 'suspended') state.audioCtx.resume();
+    }catch{}
+  };
+  window.addEventListener('pointerdown', unlockAudio, {once:true, passive:true});
+
+  // 화면 크기 변화
+  applyViewport();
+  const layoutObserver = (typeof ResizeObserver === 'function') ? new ResizeObserver(applyViewport) : null;
+  layoutObserver?.observe(app);
+  window.addEventListener('resize', applyViewport);
+  window.addEventListener('orientationchange', applyViewport);
+
+  // 화면이 가려지면 멈추고, 다시 보이면 이어서
+  const onVisibility = () => {
+    if(disposed) return;
+    if(document.hidden){
+      hiddenAt = performance.now();
+      stopLoop(); releaseJoy(); stopSpeech();
+      try{ state.audioCtx?.suspend?.(); }catch{}
+    } else {
+      if(hiddenAt){ story.stageAt += performance.now() - hiddenAt; hiddenAt = 0; }
+      try{ if(state.sound) state.audioCtx?.resume?.(); }catch{}
+      startLoop();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stopLoop(); });
+  canvas.addEventListener('webglcontextrestored', () => { applyViewport(); startLoop(); });
+
+  // 놀이터로 돌아갈 때 정리
+  const dispose = () => {
+    if(disposed) return;
+    disposed = true;
+    stopLoop(); stopSpeech();
+    story.ticket++; state.missionSpawnSeq++;
+    clearTimeout(state.bannerTimer); clearTimeout(state.celebTimer);
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('resize', applyViewport);
+    window.removeEventListener('orientationchange', applyViewport);
+    layoutObserver?.disconnect();
+    try{ state.audioCtx?.close?.(); }catch{}
+    state.audioCtx = null;
+    try{
+      scene.traverse(obj => {
+        obj.geometry?.dispose?.();
+        const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+        for(const m of mats){ m.map?.dispose?.(); m.dispose?.(); }
+      });
+      scene.environment?.dispose?.();
+      renderer.dispose();
+      renderer.forceContextLoss?.();
+    }catch{}
+  };
+  window.addEventListener('pagehide', dispose);
+  window.addEventListener('pageshow', e => { if(e.persisted && disposed) window.location.reload(); });
+
+  $('loadingNotice').classList.add('hide');
+  showBanner('🚒 레스큐 도시에 온 걸 환영해요!', 2200);
+  startLoop();
+
+  // 검수용 읽기 전용 상태 요약 (놀이 조작 API 아님)
+  window.RescueDispatchDebug = {
+    getState: () => ({
+      worldState: state.worldState, activeUnit: state.activeUnit, routePoints: state.routeQueue.length,
+      mission: activeMissionObj?.spec?.id || null, stars: state.rescueStars, sound: state.sound,
+      unitModes: UNIT_KEYS.map(k => unitInstances[k].mode),
+      story: {active: story.active, id: TALES[story.book]?.id || null, stage: story.stage, beat: story.beatIndex, paused: story.paused},
+      villain: villainObj ? {name: villainObj.name, state: villainObj.state} : null,
+      particles: state.particles.length, skillStreams: state.skillStreams.length,
+      running, pixelRatio: renderer.getPixelRatio(),
+      render: {geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls}
+    }),
+    getActor: () => { const a = state.worldState === 'combined' ? combinerInstance : unitInstances[state.activeUnit]; return [+a.pos.x.toFixed(2), +a.pos.z.toFixed(2)]; },
+    // 화면이 가려져 프레임이 멈춘 검수 환경에서 시간을 직접 흘려보내는 용도
+    step: (frames = 1, dt = 1 / 30) => {
+      for(let i = 0; i < frames && !disposed; i++){ state.lastTime += dt * 1000; update(dt, state.lastTime); }
+      if(!disposed) renderer.render(scene, camera);
+    },
+    dispose
+  };
+}
+
+init();
+} catch (error) {
+  console.warn('Rescue dispatch 3D could not start.', error);
+  showUnavailable('😢 놀이를 열지 못했어요. 다시 들어와 주세요.');
+}
+})();
+</script>
+</body>
+</html>

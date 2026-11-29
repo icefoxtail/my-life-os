@@ -17,19 +17,69 @@
   const TOTAL_ROUNDS = 5;
 
   const VEHICLE_CATEGORIES = [
-    { id: 'all', label: '🚗전체' },
-    { id: 'fire', label: '🚒소방' },
-    { id: 'police', label: '🚓경찰' },
-    { id: 'rescue', label: '🚑구조' },
-    { id: 'construction', label: '🏗️공사' },
-    { id: 'transport', label: '🚌교통' },
-    { id: 'airport', label: '✈️공항' },
-    { id: 'farm', label: '🚜농장' },
-    { id: 'port', label: '⚓항구' },
-    { id: 'road_service', label: '🛣️도로' },
-    { id: 'military_special', label: '🛡️특수' },
-    { id: 'town', label: '🏘️동네' },
+    { id: 'all', label: '🚗전체', name: '전체' },
+    { id: 'fire', label: '🚒소방', name: '소방' },
+    { id: 'police', label: '🚓경찰', name: '경찰' },
+    { id: 'rescue', label: '🚑구조', name: '구조' },
+    { id: 'construction', label: '🏗️공사', name: '공사' },
+    { id: 'transport', label: '🚌교통', name: '교통' },
+    { id: 'airport', label: '✈️공항', name: '공항' },
+    { id: 'farm', label: '🚜농장', name: '농장' },
+    { id: 'port', label: '⚓항구', name: '항구' },
+    { id: 'road_service', label: '🛣️도로', name: '도로' },
+    { id: 'military_special', label: '🛡️특수', name: '특수' },
+    { id: 'town', label: '🏘️동네', name: '동네' },
   ];
+
+  /* 글자를 못 읽어도 고를 수 있게: 종류별 그림 단추(인라인 SVG, 64x64). */
+  const wheel = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#263238"/><circle cx="${x}" cy="${y}" r="${(r * 0.4).toFixed(1)}" fill="#ECEFF1" stroke="none"/>`;
+  const miniCar = (x, y, color) => `<g transform="translate(${x} ${y})"><path d="M1 15v-5c0-1 1-2 2-2l4-1 3-5c.5-.7 1-1 2-1h7c1 0 1.5.3 2 1l3 5 4 1c1 0 2 1 2 2v5z" fill="${color}"/><path d="M12 3.5h6l2.5 4h-11z" fill="#E1F5FE" stroke-width="1.2"/><circle cx="8" cy="15" r="3.6" fill="#263238"/><circle cx="23" cy="15" r="3.6" fill="#263238"/></g>`;
+  const CATEGORY_ART = {
+    all: miniCar(17, 6, '#E53935') + miniCar(1, 36, '#1E88E5') + miniCar(33, 36, '#FDD835'),
+    fire: `<path d="M9 21L45 12" stroke="#607D8B" stroke-width="6"/><path d="M9 21L45 12" stroke="#ECEFF1" stroke-width="2.5" stroke-dasharray="1 5"/>
+      <rect x="5" y="24" width="38" height="22" rx="3" fill="#E53935"/><path d="M43 20h9l7 10v16H43z" fill="#EF5350"/>
+      <path d="M46.5 24h4.5l4 6h-8.5z" fill="#B3E5FC" stroke-width="1.5"/><rect x="45" y="14" width="7" height="6" rx="2" fill="#29B6F6"/>
+      <rect x="6.2" y="35" width="51.6" height="4" fill="#FFEB3B" stroke="none"/>` + wheel(17, 48) + wheel(47, 48),
+    police: `<rect x="24" y="10" width="8" height="7" rx="2" fill="#E53935"/><rect x="32" y="10" width="8" height="7" rx="2" fill="#1E88E5"/>
+      <path d="M4 45v-9c0-2 1-3 3-4l8-2 6-10c1-1.3 2-2 4-2h14c2 0 3 .7 4 2l6 10 8 2c2 1 3 2 3 4v9z" fill="#fff"/>
+      <path d="M5.2 37h53.6v6.800H5.2z" fill="#1E88E5" stroke="none"/>
+      <path d="M24 21h6.5v8H19.5z" fill="#B3E5FC" stroke-width="1.5"/><path d="M33.5 21H40l4.5 8h-11z" fill="#B3E5FC" stroke-width="1.5"/>
+      <path d="M32 30.5l1.6 3.200 3.5.5-2.5 2.5.6 3.5-3.200-1.700-3.200 1.700.6-3.5-2.5-2.5 3.5-.5z" fill="#FDD835" stroke-width="1.2"/>` + wheel(17, 46) + wheel(47, 46),
+    rescue: `<rect x="29" y="11" width="8" height="7" rx="2" fill="#E53935"/><path d="M4 18h37v28H4z" fill="#fff"/><path d="M41 24h9l9 10v12H41z" fill="#fff"/>
+      <path d="M44.5 28h4.5l5 6h-9.5z" fill="#B3E5FC" stroke-width="1.5"/><rect x="5.2" y="39" width="52.6" height="4" fill="#E53935" stroke="none"/>
+      <path d="M19 20.5h7v5h5v7h-5v5h-7v-5h-5v-7h5z" fill="#E53935" stroke-width="1.5"/>` + wheel(16, 47) + wheel(47, 47),
+    construction: `<path d="M33 33L45 11l12 15" fill="none" stroke-width="9"/><path d="M33 33L45 11l12 15" fill="none" stroke="#FBC02D" stroke-width="4.5"/>
+      <path d="M51 25h11l-2 10c-6 1.5-10-2-9-10z" fill="#78909C"/>
+      <path d="M19 15h15v16H19z" fill="#FDD835"/><rect x="23" y="19" width="8" height="8" rx="1" fill="#B3E5FC" stroke-width="1.5"/>
+      <rect x="7" y="30" width="30" height="14" rx="3" fill="#FBC02D"/><rect x="5" y="44" width="36" height="12" rx="6" fill="#455A64"/>
+      <circle cx="12" cy="50" r="2.6" fill="#CFD8DC" stroke="none"/><circle cx="23" cy="50" r="2.6" fill="#CFD8DC" stroke="none"/><circle cx="34" cy="50" r="2.6" fill="#CFD8DC" stroke="none"/>`,
+    transport: `<rect x="4" y="15" width="56" height="32" rx="6" fill="#FDD835"/>
+      <rect x="9" y="21" width="9" height="10" rx="1.5" fill="#B3E5FC" stroke-width="1.5"/><rect x="21" y="21" width="9" height="10" rx="1.5" fill="#B3E5FC" stroke-width="1.5"/><rect x="33" y="21" width="9" height="10" rx="1.5" fill="#B3E5FC" stroke-width="1.5"/><rect x="45" y="21" width="11" height="10" rx="1.5" fill="#B3E5FC" stroke-width="1.5"/>
+      <rect x="5.2" y="35.5" width="53.6" height="4.5" fill="#43A047" stroke="none"/>` + wheel(17, 48) + wheel(47, 48),
+    airport: `<path d="M9 30L5 12h8l11 16z" fill="#1E88E5"/><path d="M5 34c0-4 4-7 10-7h30c9 0 15 4 15 8s-6 7-15 7H14c-5 0-9-4-9-8z" fill="#fff"/>
+      <path d="M27 36h15L31 56h-8z" fill="#1E88E5"/><path d="M49 29.5c4 1 7 2.5 8.5 5H48z" fill="#B3E5FC" stroke-width="1.5"/>
+      <circle cx="24" cy="32" r="2" fill="#29B6F6" stroke="none"/><circle cx="31" cy="32" r="2" fill="#29B6F6" stroke="none"/><circle cx="38" cy="32" r="2" fill="#29B6F6" stroke="none"/>`,
+    farm: `<path d="M46 28V15" stroke-width="5"/><path d="M12 11h19v19H12z" fill="#66BB6A"/><rect x="16" y="15" width="11" height="10" rx="1" fill="#B3E5FC" stroke-width="1.5"/>
+      <path d="M24 28h27c3 0 5 2 5 5v10H24z" fill="#43A047"/>
+      <circle cx="20" cy="43" r="14" fill="#263238"/><circle cx="20" cy="43" r="6" fill="#FDD835" stroke="none"/>` + wheel(49, 49, 8),
+    port: `<rect x="43" y="9" width="7" height="9" fill="#EF6C00"/><path d="M40 18h13v18H40z" fill="#fff"/><rect x="43.5" y="22" width="6" height="5" fill="#B3E5FC" stroke-width="1.5"/>
+      <rect x="17" y="15" width="11" height="10" fill="#43A047"/><rect x="11" y="25" width="11" height="11" fill="#E53935"/><rect x="22" y="25" width="11" height="11" fill="#FDD835"/>
+      <path d="M3 36h58l-7 15H11z" fill="#1565C0"/>
+      <path d="M2 56c5-4 9 4 15 0s9 4 15 0 9 4 15 0 9 4 15 0" fill="none" stroke="#29B6F6" stroke-width="3.5"/>`,
+    road_service: `<path d="M2 50h60v11H2z" fill="#607D8B"/><path d="M8 55.5h9M27.5 55.5h9M47 55.5h9" stroke="#fff" stroke-width="3"/>
+      <path d="M27 7h10l10 36H17z" fill="#FB8C00"/><path d="M24.2 18h15.6l2.3 8H21.9z" fill="#fff" stroke-width="1.5"/><path d="M20.3 32h23.4l1.7 6H18.6z" fill="#fff" stroke-width="1.5"/>
+      <rect x="9" y="42" width="46" height="8" rx="3" fill="#EF6C00"/>`,
+    military_special: `<path d="M13 26V17" stroke-width="3"/><path d="M5 9c0 9 16 9 16 0z" fill="#CFD8DC"/>
+      <path d="M4 26h31v20H4z" fill="#689F38"/><path d="M35 22h11l13 10v14H35z" fill="#7CB342"/><path d="M38.5 26H45l7 6H38.5z" fill="#B3E5FC" stroke-width="1.5"/>
+      <path d="M19 29l1.7 3.5 3.8.5-2.7 2.7.6 3.8-3.400-1.800-3.400 1.800.6-3.8-2.7-2.7 3.8-.5z" fill="#fff" stroke-width="1.2"/>` + wheel(13, 47) + wheel(29, 47) + wheel(49, 47),
+    town: `<path d="M9 30h34v25H9z" fill="#FFE0B2"/><path d="M3 31L26 8l23 23h-8.5L26 17 11.5 31z" fill="#E53935"/>
+      <rect x="15" y="38" width="10" height="17" fill="#8D6E63"/><rect x="29" y="32" width="8" height="7" fill="#B3E5FC" stroke-width="1.5"/>
+      <path d="M35 43h16l10 7v7H35z" fill="#42A5F5"/><path d="M48 46h2.5l4.5 3.5h-7z" fill="#E3F2FD" stroke-width="1.2"/>` + wheel(42, 57, 4.5) + wheel(55, 57, 4.5),
+  };
+  function categoryArt(id){
+    const art = CATEGORY_ART[id] || CATEGORY_ART.all;
+    return `<svg class="nc-cat-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g stroke="#263238" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
+  }
 
   const KOREAN_COUNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물', '스물하나', '스물둘', '스물셋', '스물넷', '스물다섯', '스물여섯', '스물일곱', '스물여덟', '스물아홉', '서른'];
   const SINO_KR      = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
@@ -154,6 +204,150 @@
 
     return shuffle(set);
   }
+
+  const NC_TOUCH_CSS = `
+    /* ── 4살 손가락 기준: 그림 단추 고르기 + 모든 누르는 곳 64px 이상 ──
+       index.html 의 (pointer:coarse),(max-width:1024px) !important 규칙보다
+       선택자를 더 구체적으로 써서 같은 크기를 모든 화면에서 보장한다. */
+    .number-count-root{--nc-sq:92px;--nc-gap:10px;--nc-right:200px}
+
+    /* 종류 고르기: 네모 그림 단추 */
+    .number-count-root .nc-vehicle-cat-tabs{gap:var(--nc-gap);padding:6px 12px 10px;scrollbar-width:thin;scrollbar-color:#17695a rgba(255,255,255,.55);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .number-count-root .nc-vehicle-cat-tabs::-webkit-scrollbar{display:block;width:8px;height:8px}
+    .number-count-root .nc-vehicle-cat-tabs::-webkit-scrollbar-thumb{background:#17695a;border-radius:8px}
+    .number-count-root .nc-vehicle-cat-tabs::-webkit-scrollbar-track{background:rgba(255,255,255,.55);border-radius:8px}
+    .number-count-root .nc-vehicle-cat-tab{
+      position:relative;flex:0 0 var(--nc-sq);width:var(--nc-sq);height:var(--nc-sq);
+      min-width:88px;min-height:88px !important;padding:7px 5px 5px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      border:4px solid #fff;border-radius:22px;background:#FFFDF4;color:#263238;
+      font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden;
+      box-shadow:0 5px 0 rgba(0,0,0,.16);transform:none;touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .number-count-root .nc-cat-pic{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .number-count-root .nc-cat-svg{display:block;height:100%;width:auto;max-width:100%}
+    .number-count-root .nc-cat-name{flex:0 0 auto;font-size:17px;line-height:1.1;white-space:nowrap;pointer-events:none}
+    .number-count-root .nc-vehicle-cat-tab.active{background:#FFE566;border-color:#FF6D00;color:#7A2E00;box-shadow:0 0 0 3px #FF6D00,0 6px 0 #B84A00;transform:none}
+    .number-count-root .nc-vehicle-cat-tab.active::after{content:'✓';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#FF6D00;color:#fff;font-size:17px;line-height:24px;text-align:center;font-family:sans-serif;font-weight:900}
+    .number-count-root .nc-vehicle-cat-tab:active{transform:scale(.94)}
+    .number-count-root .nc-vehicle-cat-tab:focus-visible{outline:4px solid #192e51;outline-offset:2px}
+    .number-count-root .nc-cat-more{position:sticky;right:0;bottom:0;flex:0 0 0;width:0;height:0;align-self:center;pointer-events:none;z-index:3;visibility:hidden}
+    .number-count-root .nc-has-more .nc-cat-more{visibility:visible}
+    .number-count-root .nc-cat-more::before{content:'▶';position:absolute;right:0;top:-18px;width:36px;height:36px;border-radius:50%;background:#17695a;color:#fff;border:3px solid #fff;font-size:16px;line-height:30px;text-align:center;box-shadow:0 3px 6px rgba(0,0,0,.3);animation:ncMoreX 1s ease-in-out infinite alternate}
+    @keyframes ncMoreX{from{transform:translateX(-4px)}to{transform:translateX(2px)}}
+    @keyframes ncMoreY{from{transform:translate(-50%,-4px)}to{transform:translate(-50%,2px)}}
+
+    /* 집 단추 · 수량 고르기 · 다음/다시 세기 · 자동차 칸 */
+    .number-count-root .nc-game-header{min-height:80px;padding:6px 8px 6px 14px;gap:8px}
+    .number-count-root .nc-home-btn{flex:0 0 68px;width:68px;height:68px;min-width:68px;min-height:68px;padding:0;display:grid;place-items:center;border:4px solid #fff;border-radius:50%;background:#FF9800;box-shadow:0 5px 0 rgba(0,0,0,.2);font-size:34px;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .number-count-root .nc-home-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+    .number-count-root .nc-difficulty-tabs select{min-height:64px;font-size:18px}
+    .number-count-root .nc-range-label{font-size:18px;white-space:nowrap}
+    .number-count-root .nc-toy-block-btn{height:auto !important;touch-action:manipulation}
+    .number-count-root .nc-round-actions button{min-height:72px !important;width:100%;font-size:18px;line-height:1.2;white-space:nowrap;word-break:keep-all;padding:8px 6px;touch-action:manipulation}
+    .number-count-root .nc-round-result{font-size:18px;white-space:nowrap}
+    .number-count-root .nc-vehicle-cell{min-height:64px;touch-action:manipulation}
+    .number-count-root .nc-many{grid-auto-rows:minmax(64px,1fr);min-height:calc(var(--nc-rows)*70px)}
+    .number-count-root .nc-objects-area:has(.nc-many){overflow-y:auto;overflow-x:hidden;align-items:safe center}
+
+    /* 세로(휴대폰·세운 태블릿): 한 줄로 넘기는 네모 단추 */
+    .number-count-portrait .nc-vehicle-cat-tabs{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;flex:0 0 auto}
+    @media (orientation:portrait) and (min-width:700px){
+      .number-count-portrait{--nc-sq:104px}
+      .number-count-portrait .nc-vehicle-cat-tabs{flex-wrap:wrap;justify-content:center;overflow:visible}
+      .number-count-portrait .nc-cat-more{display:none}
+    }
+
+    /* 가로(태블릿): 왼쪽 그림 단추 2칸 격자, 오른쪽 숫자 단추 */
+    .number-count-root.number-count-landscape{
+      --nc-sq:96px;
+      grid-template-columns:calc(var(--nc-sq)*2 + var(--nc-gap) + 28px) minmax(0,1fr) var(--nc-right);
+      grid-template-rows:minmax(0,1fr) auto auto;gap:10px;padding:10px;
+    }
+    .number-count-root.number-count-landscape .nc-vehicle-cat-tabs{
+      display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:var(--nc-gap);
+      overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:5px 4px 8px 5px;
+    }
+    .number-count-root.number-count-landscape .nc-vehicle-cat-tab{width:var(--nc-sq);height:var(--nc-sq);font-size:17px;padding:7px 5px 5px;border-width:4px;border-radius:22px}
+    .number-count-root.number-count-landscape .nc-cat-more{flex:0 0 100%;width:100%;height:0;margin-top:calc(-1 * var(--nc-gap))}
+    .number-count-root.number-count-landscape .nc-cat-more::before{content:'▼';right:auto;left:50%;top:auto;bottom:2px;line-height:28px;animation-name:ncMoreY}
+    .number-count-root.number-count-landscape .nc-game-header{min-height:80px;padding:6px 6px 6px 12px;border-radius:22px}
+    .number-count-root.number-count-landscape .nc-home-btn{font-size:34px}
+    .number-count-root.number-count-landscape .nc-dot-progress{gap:6px;flex-wrap:nowrap}
+    .number-count-root.number-count-landscape .nc-dot{width:18px;height:18px;border-width:2px}
+    .number-count-root.number-count-landscape .nc-difficulty-tabs{display:grid;grid-template-columns:1fr;gap:4px}
+    .number-count-root.number-count-landscape .nc-difficulty-tabs select{width:100%;min-height:64px;font-size:18px;padding:6px 8px}
+    .number-count-root.number-count-landscape .nc-range-label{font-size:17px}
+    .number-count-root.number-count-landscape .nc-interaction-area{align-items:stretch}
+    .number-count-root.number-count-landscape .nc-choices-area:not(.nc-round-actions){
+      height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(64px,124px));
+      gap:12px;align-content:center;justify-items:stretch;padding-bottom:6px;
+    }
+    .number-count-root.number-count-landscape .nc-toy-block-btn{
+      width:100%;min-width:64px;min-height:64px !important;height:100% !important;
+      flex-direction:row;gap:10px;padding:4px 8px;border-width:4px;border-radius:22px;
+      box-shadow:0 6px 0 #E65100,0 8px 14px rgba(0,0,0,.2);
+    }
+    .number-count-root.number-count-landscape .nc-toy-block-btn:nth-child(2){box-shadow:0 6px 0 #1B5E20,0 8px 14px rgba(0,0,0,.2)}
+    .number-count-root.number-count-landscape .nc-toy-block-btn:nth-child(3){box-shadow:0 6px 0 #0D47A1,0 8px 14px rgba(0,0,0,.2)}
+    .number-count-root.number-count-landscape .nc-toy-block-btn:nth-child(4){box-shadow:0 6px 0 #AD1457,0 8px 14px rgba(0,0,0,.2)}
+    .number-count-root.number-count-landscape .nc-toy-block-btn:nth-child(5){box-shadow:0 6px 0 #4527A0,0 8px 14px rgba(0,0,0,.2)}
+    .number-count-root.number-count-landscape .nc-toy-block-btn:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+    .number-count-root.number-count-landscape .nc-choice-num{font-size:clamp(38px,5.4vw,60px)}
+    .number-count-root.number-count-landscape .nc-choice-many .nc-choice-num{font-size:clamp(34px,4.6vw,52px)}
+    .number-count-root.number-count-landscape .nc-choice-dots{display:grid;margin:0;flex:0 0 auto}
+    .number-count-root.number-count-landscape .nc-choices-area.nc-round-actions{align-self:center;width:100%;gap:12px}
+    .number-count-root.number-count-landscape .nc-success-panel{animation-name:ncSlideUpCenter}
+    @keyframes ncSlideUpCenter{from{transform:translate(-50%,120%)}to{transform:translate(-50%,0)}}
+
+    @media (orientation:landscape) and (min-width:1000px) and (min-height:700px){
+      .number-count-root.number-count-landscape{--nc-sq:100px;--nc-right:224px;gap:12px;padding:12px}
+      .number-count-root.number-count-landscape .nc-round-actions button{font-size:20px}
+      .number-count-root.number-count-landscape .nc-round-result{font-size:21px}
+    }
+    /* 넓은 태블릿: 3칸 격자라 12가지가 넘기지 않고 다 보인다 */
+    @media (orientation:landscape) and (min-width:1200px) and (min-height:700px){
+      .number-count-root.number-count-landscape{--nc-sq:108px;--nc-right:240px;grid-template-columns:calc(var(--nc-sq)*3 + var(--nc-gap)*2 + 28px) minmax(0,1fr) var(--nc-right)}
+      .number-count-root.number-count-landscape .nc-vehicle-cat-tab,.number-count-root.number-count-landscape .nc-cat-name{font-size:19px}
+    }
+    /* 작은·낮은 태블릿 화면: 줄이지 않고 88px 을 지킨다 */
+    @media (orientation:landscape) and (max-height:560px), (orientation:landscape) and (max-width:900px){
+      .number-count-root.number-count-landscape{--nc-sq:88px;--nc-right:156px;gap:6px;padding:4px}
+      .number-count-root.number-count-landscape .nc-vehicle-cat-tabs{padding:5px 3px 8px 5px}
+      .number-count-root.number-count-landscape .nc-game-header{min-height:76px;padding:4px 4px 4px 10px;border-radius:18px}
+      .number-count-root.number-count-landscape .nc-dot{width:15px;height:15px}
+      .number-count-root.number-count-landscape .nc-dot-progress{gap:5px}
+      .number-count-root.number-count-landscape .nc-difficulty-tabs{gap:2px}
+      .number-count-root.number-count-landscape .nc-range-label{font-size:16px}
+      .number-count-root.number-count-landscape .nc-choices-area:not(.nc-round-actions){gap:10px}
+      .number-count-root.number-count-landscape .nc-toy-block-btn{gap:6px;padding:2px 4px;border-width:3px;border-radius:18px}
+      .number-count-root.number-count-landscape .nc-round-actions button{font-size:16px;padding:6px 2px}
+      .number-count-root.number-count-landscape .nc-round-result{font-size:16px}
+      .number-count-root.number-count-landscape .nc-objects-area{border-width:3px;border-radius:18px;padding:4px}
+      .number-count-root.number-count-landscape .nc-many{gap:5px !important;padding:3px !important}
+    }
+    /* 아주 낮은 가로 화면(가로로 든 휴대폰): 그림 단추 1칸, 숫자 단추 2칸 */
+    @media (orientation:landscape) and (max-height:420px){
+      .number-count-root.number-count-landscape{--nc-right:164px;grid-template-columns:calc(var(--nc-sq) + 26px) minmax(0,1fr) var(--nc-right);grid-template-rows:minmax(0,1fr) auto}
+      .number-count-root.number-count-landscape .nc-vehicle-cat-tabs{grid-row:1}
+      .number-count-root.number-count-landscape .nc-game-header{grid-column:1;grid-row:2;flex-direction:column;justify-content:center;gap:5px;padding:5px 2px}
+      .number-count-root.number-count-landscape .nc-dot{width:12px;height:12px}
+      .number-count-root.number-count-landscape .nc-objects-area{grid-column:2;grid-row:1 / span 2}
+      .number-count-root.number-count-landscape .nc-interaction-area{grid-column:3;grid-row:1}
+      .number-count-root.number-count-landscape .nc-difficulty-tabs{grid-column:3;grid-row:2;display:block}
+      .number-count-root.number-count-landscape .nc-range-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+      .number-count-root.number-count-landscape .nc-choices-area:not(.nc-round-actions){grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(64px,1fr));gap:8px}
+      .number-count-root.number-count-landscape .nc-toy-block-btn{flex-direction:column}
+      .number-count-root.number-count-landscape .nc-choice-dots{display:none}
+      .number-count-root.number-count-landscape .nc-choice-num,
+      .number-count-root.number-count-landscape .nc-choice-many .nc-choice-num{font-size:38px}
+      .number-count-root.number-count-landscape .nc-choices-area.nc-round-actions{gap:6px}
+      .number-count-root.number-count-landscape .nc-round-actions button{min-height:64px !important}
+      .number-count-root.number-count-landscape .nc-action-btn{width:84px;height:84px;font-size:38px}
+      .number-count-root.number-count-landscape .nc-success-panel{padding:12px;bottom:8px}
+    }
+  `;
 
   window.SihyeonGames[GAME_KEY] = {
     id: 'numberCount',
@@ -823,13 +1017,17 @@
       const bar = this.query('#ncVehicleCatTabs');
       if(!bar) return;
       const available = new Set(this.state.vehicles.map(v => v.category));
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', '자동차 종류 고르기');
       bar.innerHTML = VEHICLE_CATEGORIES
         .filter(cat => cat.id === 'all' || available.has(cat.id))
-        .map(cat => `
+        .map(cat => {
+          const on = this.state.selectedVehicleCategory === cat.id;
+          return `
           <button type="button"
-            class="nc-vehicle-cat-tab ${this.state.selectedVehicleCategory === cat.id ? 'active' : ''}"
-            data-vehicle-cat="${cat.id}">${cat.label}</button>
-        `).join('');
+            class="nc-vehicle-cat-tab ${on ? 'active' : ''}"
+            data-vehicle-cat="${cat.id}" aria-label="${cat.name}" aria-pressed="${on}" title="${cat.name}"><span class="nc-cat-pic">${categoryArt(cat.id)}</span><span class="nc-cat-name">${cat.name}</span></button>`;
+        }).join('') + '<div class="nc-cat-more" aria-hidden="true"></div>';
 
       bar.querySelectorAll('[data-vehicle-cat]').forEach(btn=>{
         btn.onclick = ()=>{
@@ -838,11 +1036,25 @@
           if(this.state.selectedVehicleCategory === category || this.state.isAnimating) return;
           this.state.selectedVehicleCategory = category;
           bar.querySelectorAll('[data-vehicle-cat]').forEach(tab=>{
-            tab.classList.toggle('active', tab.dataset.vehicleCat === category);
+            const on = tab.dataset.vehicleCat === category;
+            tab.classList.toggle('active', on);
+            tab.setAttribute('aria-pressed', String(on));
           });
           this.startNewGameSession();
         };
       });
+      bar.onscroll = ()=>this.updateCatScrollHint();
+      this.updateCatScrollHint();
+      setTimeout(()=>this.updateCatScrollHint(), 300);
+    },
+
+    /* 더 넘길 종류가 남았을 때만 화살표를 보여 준다. */
+    updateCatScrollHint:function(){
+      const bar = this.query('#ncVehicleCatTabs');
+      if(!bar || !bar.classList) return;
+      const moreY = bar.scrollHeight - bar.clientHeight - bar.scrollTop > 12;
+      const moreX = bar.scrollWidth - bar.clientWidth - bar.scrollLeft > 12;
+      bar.classList.toggle('nc-has-more', moreY || moreX);
     },
 
     isLandscapeMode:function(){
@@ -899,6 +1111,7 @@
       const nextMode = this.getLayoutMode();
       this.state.layoutMode = nextMode;
       this.applyLayoutClass();
+      this.updateCatScrollHint();
     },
 
     say:function(text, force = false){
@@ -1232,6 +1445,7 @@
         @media(orientation:landscape) and (max-height:520px){.nc-round-actions button{font-size:16px;padding:10px 4px}.nc-round-result{font-size:18px}}
         @media(orientation:landscape) and (max-height:520px){.number-count-landscape{grid-template-columns:120px minmax(0,1fr) 120px;gap:6px}.number-count-landscape .nc-difficulty-tabs{display:flex;flex-direction:column;gap:3px}.nc-range-label{font-size:14px}.nc-difficulty-tabs select{min-height:46px;font-size:16px;padding:5px}.number-count-landscape .nc-vehicle-cat-tab{font-size:14px;min-height:44px;padding:4px}.number-count-landscape .nc-toy-block-btn{min-height:48px;height:54px;width:104px}.number-count-landscape .nc-choice-num{font-size:30px}.number-count-landscape .nc-choice-dots{display:none}.nc-objects-area{overflow-y:auto}.nc-many{min-height:calc(var(--nc-rows)*54px)}}
       `;
+      style.textContent += NC_TOUCH_CSS;
       document.head.appendChild(style);
       this.state.styleElement = style;
     },

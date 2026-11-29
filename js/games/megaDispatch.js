@@ -186,6 +186,16 @@
     return isLandscapeMode() ? 'landscape' : 'portrait';
   }
 
+  // Level picture: the board the child will get (2x2, 3x3 or 4x4 tiles).
+  function modeSizePicture(side) {
+    const gap = 4, cell = (48 - gap * (side - 1)) / side;
+    let cells = '';
+    for (let r = 0; r < side; r += 1) for (let c = 0; c < side; c += 1) {
+      cells += `<rect x="${c * (cell + gap)}" y="${r * (cell + gap)}" width="${cell}" height="${cell}" rx="${Math.max(2, cell / 5)}" fill="${(r + c) % 2 ? '#ffd54a' : '#fff'}"/>`;
+    }
+    return `<svg class="md-mode-pic" viewBox="0 0 48 48" aria-hidden="true">${cells}</svg>`;
+  }
+
   function getRootClass() {
     state.layoutMode = getLayoutMode();
     return `md14-root dispatch-root dispatch-${state.layoutMode}`;
@@ -1078,6 +1088,35 @@
       @media (prefers-reduced-motion: reduce) {
         .md-field-engine.is-arriving, .md-field-water-jet { animation: none; }
       }
+
+      /* ── Child touch sizing. Last in the sheet and more specific than every block
+            above, so the short-landscape rules cannot shrink a control under 64px.
+            The game shell's 68px back button floats over the top-left corner. ── */
+      .md14-root .md14-help-toggle,
+      .md14-root.dispatch-landscape .md14-top-controls .md14-help-toggle,
+      .md14-root .md-field-top .md14-help-toggle { min-width: 68px; min-height: 64px; padding: 6px 12px; border-width: 3px; border-radius: 18px; font-size: 26px; white-space: nowrap; }
+      .md14-root .md14-help-label { font-size: 17px; }
+      .md14-root .md-field-small { min-width: 64px; min-height: 64px; padding: 6px 14px; border-width: 3px; border-radius: 18px; font-size: 19px; white-space: nowrap; touch-action: manipulation; }
+      .md14-root .md-field-top { min-height: 68px; padding-left: 80px; }
+      .md14-root .md-field-entry-head { padding-left: 80px; min-height: 68px; }
+      .md14-root .mode-btn { min-height: 68px; white-space: nowrap; }
+      .md14-root .mode-btn small { white-space: normal; }
+      .md14-root .md-field-go { min-height: 68px; white-space: nowrap; }
+      .md14-root .md14-truck-btn { min-height: 64px; }
+      .md14-root .md-field-entry .mode-btn[data-mode-size] { min-height: 104px; padding: 8px 4px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 19px; line-height: 1.1; }
+      .md14-root .md-field-entry .mode-btn[data-mode-size] small { font-size: 16px; }
+      .md-mode-pic { width: 46px; height: 46px; display: block; pointer-events: none; }
+      @media (orientation: landscape) and (max-height: 640px) {
+        .md14-root.dispatch-landscape .md14-status-panel { padding-top: 76px; }
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        .md14-root .md-field-entry .mode-btn[data-mode-size] { min-height: 96px; }
+        .md14-root .md-field-choice { min-height: 96px; }
+        .md14-root .md-field-choice-media { height: 62px; }
+        .md14-root .md-field-choice b { font-size: 16px; white-space: nowrap; }
+        .md14-root .md-field-choices.has-six .md-field-choice { min-height: 88px; }
+        .md14-root .md-field-choices.has-six .md-field-choice-media { height: 54px; }
+      }
     `;
     document.head.appendChild(s);
   }
@@ -1430,9 +1469,9 @@
             <p>어떤 놀이로 출동할까요?</p>
             <button class="mode-btn md-field-primary" type="button" data-field-start>🚒 현장 출동<small>물을 준비하고 · 사다리를 올리고 · 연기를 걷어요</small></button>
             <section class="md-field-practice"><h2>그림 순서 놀이</h2><div class="md14-mode-row">
-              <button class="mode-btn" type="button" data-mode-size="4">쉬움 🚒<small>4대</small></button>
-              <button class="mode-btn" type="button" data-mode-size="9">보통 🚒<small>9대</small></button>
-              <button class="mode-btn" type="button" data-mode-size="16">도전 🚒<small>16대</small></button>
+              <button class="mode-btn" type="button" data-mode-size="4" aria-label="쉬움 4대">${modeSizePicture(2)}<span>쉬움</span><small>4대</small></button>
+              <button class="mode-btn" type="button" data-mode-size="9" aria-label="보통 9대">${modeSizePicture(3)}<span>보통</span><small>9대</small></button>
+              <button class="mode-btn" type="button" data-mode-size="16" aria-label="도전 16대">${modeSizePicture(4)}<span>도전</span><small>16대</small></button>
             </div></section>
           </div>
         </div>

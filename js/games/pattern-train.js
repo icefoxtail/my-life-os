@@ -12,6 +12,9 @@
   const M = () => window.SihyeonPatternTrainModel;
   const clone = value => JSON.parse(JSON.stringify(value));
   const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
+  const countWord = n => COUNT[n] || String(n);
+  const ORDINAL = ['', '첫', '두', '세', '네', '다섯'];
   const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
   const svg = (body, cls, box) => '<svg class="' + (cls || '') + '" viewBox="' + (box || '0 0 100 100') + '" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>';
   function icon(name) {
@@ -33,7 +36,8 @@
       close: '<path d="m12 12 24 24m0-24L12 36" fill="none"/>',
       check: '<path d="m10 25 10 10L39 13" fill="none"/>',
       book: '<path d="M5 10q9-4 19 2 10-6 19-2v29q-9-4-19 2-10-6-19-2Zm19 2v29" fill="none"/>',
-      spark: '<path d="m24 5 5 13 14 6-14 6-5 13-5-13-14-6 14-6Z"/>'
+      spark: '<path d="m24 5 5 13 14 6-14 6-5 13-5-13-14-6 14-6Z"/>',
+      gear: '<path d="M24 4 28 9 34 7 36 13 42 15 40 21 45 24 40 27 42 33 36 35 34 41 28 39 24 44 20 39 14 41 12 35 6 33 8 27 3 24 8 21 6 15 12 13 14 7 20 9Z"/><circle cx="24" cy="24" r="6" fill="#fffaf0" stroke="none"/>'
     };
     return svg('<g stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="currentColor">' + (paths[name] || paths.spark) + '</g>', 'pt-icon', '0 0 48 48');
   }
@@ -179,7 +183,7 @@
     view.task = task; view.state = stored && stored.taskId === task.id ? stored : M().createState(task);
     // A free board remembers its own length.
     if (view.state.free) view.task = M().resolveTask(view.state);
-    view.erase = false; view.modal = null; save(); draw();
+    view.erase = false; view.modal = null; view.agesOpen = false; save(); draw();
     const frame = view.container.querySelector('.pt-train-scroll'); if (frame) frame.scrollLeft = 0;
     const taskId = view.task.id, firstEmpty = view.state.board.indexOf(null);
     if (firstEmpty >= 0) timer(() => { if (view.task?.id === taskId && !view.drag && view.state.phase === 'BUILDING') scrollToIndex(firstEmpty); }, 280);
@@ -206,18 +210,18 @@
     if (t.kind === 'translate') {
       content = '<div class="pt-translation"><div class="pt-motif">' + rowPictures(t.reference) + '<span class="pt-repeat-sign" aria-label="이 묶음 반복">↻</span></div><div class="pt-mappings" aria-label="그림 대응">' + Object.entries(t.mapping).map(([a, b]) => '<span aria-label="' + M().TOKENS[a].name + ' 대신 ' + M().TOKENS[b].name + '">' + token(a) + icon('arrow') + token(b) + '</span>').join('') + '</div></div>';
     } else if (t.seedSize) {
-      content = (t.kind === 'alternative' ? '<div class="pt-reference" aria-label="바꿀 원래 묶음">' + rowPictures(t.reference) + icon('arrow') + '</div>' : '') + '<div class="pt-seed" aria-label="내 반복 묶음">' + view.state.seed.map((v, i) => '<button class="pt-seed-slot ' + (v ? 'filled' : 'empty') + '" type="button" data-action="seed" data-seed="' + i + '" aria-label="내 묶음 ' + (i + 1) + '번째, ' + (v ? M().TOKENS[v].name : '빈칸') + '"' + locked + '>' + token(v) + '</button>').join('') + '</div><button class="pt-stamp" data-action="copy" type="button" aria-label="내 묶음을 기차에 세 번 복제"' + (locked || (view.state.seed.some(v => !v) ? ' disabled' : '')) + '>' + icon('stamp') + '<span>찍기</span></button>';
+      content = (t.kind === 'alternative' ? '<div class="pt-reference" aria-label="바꿀 원래 묶음">' + rowPictures(t.reference) + icon('arrow') + '</div>' : '') + '<div class="pt-seed" aria-label="내 반복 묶음">' + view.state.seed.map((v, i) => '<button class="pt-seed-slot ' + (v ? 'filled' : 'empty') + '" type="button" data-action="seed" data-seed="' + i + '" aria-label="내 묶음 ' + (ORDINAL[i + 1] || (i + 1)) + ' 번째, ' + (v ? M().TOKENS[v].name : '빈칸') + '"' + locked + '>' + token(v) + '</button>').join('') + '</div><button class="pt-stamp" data-action="copy" type="button" aria-label="내 묶음을 기차에 세 번 복제"' + (locked || (view.state.seed.some(v => !v) ? ' disabled' : '')) + '>' + icon('stamp') + '<span>찍기</span></button>';
     } else if (t.kind === 'unit') {
-      content = '<div class="pt-periods" aria-label="가장 작은 반복 묶음 고르기">' + t.periodChoices.map(p => '<button data-action="period" data-period="' + p + '" aria-label="' + p + '칸 묶음" aria-pressed="' + (view.state.chosenPeriod === p) + '" type="button"' + locked + '><span class="pt-length-dots">' + Array(p).fill('<i></i>').join('') + '</span><span>' + p + '칸</span></button>').join('') + '</div>';
+      content = '<div class="pt-periods" aria-label="가장 작은 반복 묶음 고르기">' + t.periodChoices.map(p => '<button data-action="period" data-period="' + p + '" aria-label="' + countWord(p) + ' 칸 묶음" aria-pressed="' + (view.state.chosenPeriod === p) + '" type="button"' + locked + '><span class="pt-length-dots">' + Array(p).fill('<i></i>').join('') + '</span><span>' + p + '칸</span></button>').join('') + '</div>';
     } else if (t.kind === 'ambiguous') {
-      content = '<div class="pt-possible-units" aria-label="2칸, 3칸, 4칸 반복 묶음 중 어느 것이든 가능">' + t.allowedPeriods.map(p => '<span><span class="pt-length-dots">' + Array(p).fill('<i></i>').join('') + '</span><small>' + p + '칸</small></span>').join('<b>또는</b>') + '</div>';
+      content = '<div class="pt-possible-units" aria-label="두 칸, 세 칸, 네 칸 반복 묶음 중 어느 것이든 가능">' + t.allowedPeriods.map(p => '<span><span class="pt-length-dots">' + Array(p).fill('<i></i>').join('') + '</span><small>' + p + '칸</small></span>').join('<b>또는</b>') + '</div>';
     } else if (t.kind === 'free') {
       content = '<div class="pt-free-themes">' + [['animal', 'cat', '동물'], ['color', 'red', '색깔'], ['shape', 'star', '모양']].map(([theme, picture, text]) => '<button type="button" data-action="theme" data-theme="' + theme + '" aria-label="' + text + ' 공작" aria-pressed="' + (t.theme === theme) + '"' + locked + '>' + token(picture) + '<span>' + text + '</span></button>').join('') + '</div><div class="pt-length-controls"><button type="button" data-action="shorter" aria-label="객차 한 칸 줄이기"' + (locked || (t.size <= 2 ? ' disabled' : '')) + '>' + icon('minus') + '</button><span>' + t.size + '칸</span><button type="button" data-action="longer" aria-label="객차 한 칸 늘리기"' + (locked || (t.size >= 12 ? ' disabled' : '')) + '>' + icon('plus') + '</button></div>';
     } else {
       content = '<div class="pt-motif" aria-label="되풀이할 묶음 ' + t.unit.map(v => M().TOKENS[v].name).join(', ') + '">' + rowPictures(t.unit) + '<span class="pt-repeat-sign" aria-label="이 묶음 반복">↻</span></div>' + (t.unit.length <= 4 ? '<div class="pt-picture-guide" aria-hidden="true">' + icon('hand') + token(view.state.selected) + icon('arrow') + '<span class="pt-mini-coach">+</span></div>' : '');
     }
     const busy = view.state.phase === 'RUNNING' ? ' disabled' : '';
-    return '<section class="pt-guide"><div class="pt-guide-heading"><span class="pt-guide-label">' + (t.kind === 'free' ? '정답 없이, 마음대로' : t.title) + '</span><div class="pt-guide-tools"><button class="pt-collection-open" type="button" data-action="collection" aria-label="내 기차 작품함, ' + view.collection.works.length + '개 보관"' + busy + '>' + icon('book') + '<span>작품함 <small>' + view.collection.works.length + '/6</small></span></button><button class="pt-challenge" type="button" data-action="challenge"' + busy + '>' + icon('spark') + '<span>도전 바꾸기</span></button></div></div><div class="pt-guide-content">' + content + '</div></section>';
+    return '<section class="pt-guide"><div class="pt-guide-heading"><span class="pt-guide-label">' + (t.kind === 'free' ? '정답 없이, 마음대로' : t.title) + '</span><div class="pt-guide-tools"><button class="pt-collection-open" type="button" data-action="collection" aria-label="내 기차 작품함, ' + (view.collection.works.length ? countWord(view.collection.works.length) + ' 개 보관' : '아직 비어 있음') + '"' + busy + '>' + icon('book') + '<span>작품함 <small>' + view.collection.works.length + '/6</small></span></button><button class="pt-challenge" type="button" data-action="challenge"' + busy + '>' + icon('spark') + '<span>도전 바꾸기</span></button></div></div><div class="pt-guide-content">' + content + '</div></section>';
   }
   function coachHtml(value, i) {
     const fixed = view.task.clues[i] !== null;
@@ -277,7 +281,7 @@
     const focusAction = focused && view.container.contains(focused) ? focused.dataset.action : '';
     const focusKey = focused?.dataset.index ?? focused?.dataset.token ?? focused?.dataset.seed ?? focused?.dataset.period ?? '';
     const locked = view.state.phase === 'RUNNING';
-    view.container.innerHTML = '<div class="pt-app ' + (view.state.phase === 'RUNNING' ? 'pt-running' : '') + ' ' + (view.erase ? 'pt-erasing' : '') + '" data-phase="' + view.state.phase + '" data-task="' + view.task.id + '"><header class="pt-top"><button class="pt-icon-button pt-home" type="button" data-action="home" aria-label="작품 보관하고 놀이터로">' + icon('home') + '</button><div class="pt-brand"><small>칙칙폭폭, 규칙을 만들어요</small><h1>패턴 기차 공작소</h1></div><div class="pt-top-tools"><button class="pt-icon-button" type="button" data-action="repeat" aria-label="안내 다시 듣기">' + icon('hear') + '</button><button class="pt-icon-button" type="button" data-action="mute" aria-label="' + (view.muted ? '소리 켜기' : '음소거') + '" aria-pressed="' + view.muted + '">' + icon(view.muted ? 'mute' : 'sound') + '</button><button class="pt-icon-button" type="button" data-action="restart" aria-label="현재 기차 다시 만들기"' + (locked ? ' disabled' : '') + '>' + icon('restart') + '</button></div></header><nav class="pt-mode-bar" aria-label="추천 놀이 연령"><div class="pt-ages">' + [4, 5, 6, 7].map(n => '<button type="button" data-action="age" data-age="' + n + '" aria-pressed="' + (view.age === n) + '"' + (locked ? ' disabled' : '') + '>' + n + '<small>세</small></button>').join('') + '</div><div class="pt-route" aria-label="다섯 정거장">' + (view.mode === 'course' ? M().getTasks(view.level).map((t, i) => '<button type="button" data-action="stop" data-stop="' + i + '" aria-label="' + (i + 1) + '번째 놀이, ' + t.title + '" aria-current="' + (i === view.cursor ? 'step' : 'false') + '"' + (locked ? ' disabled' : '') + '><span>' + (i + 1) + '</span></button>').join('') : '<span class="pt-free-label">나의 자유 공작</span>') + '</div><button class="pt-free-toggle" type="button" data-action="' + (view.mode === 'free' ? 'course' : 'free') + '"' + (locked ? ' disabled' : '') + '>' + icon(view.mode === 'free' ? 'book' : 'spark') + '<span>' + (view.mode === 'free' ? '여행' : '자유 공작') + '</span></button></nav><main class="pt-workshop">' + guideHtml() + stageHtml() + paletteHtml() + footerHtml() + '</main>' + modalHtml() + '<div class="pt-drag-announcement" aria-live="polite"></div></div>';
+    view.container.innerHTML = '<div class="pt-app ' + (view.state.phase === 'RUNNING' ? 'pt-running' : '') + ' ' + (view.erase ? 'pt-erasing' : '') + (view.agesOpen ? ' pt-ages-open' : '') + '" data-phase="' + view.state.phase + '" data-task="' + view.task.id + '"><header class="pt-top"><button class="pt-icon-button pt-home" type="button" data-action="home" aria-label="작품 보관하고 놀이터로">' + icon('home') + '</button><div class="pt-brand"><small>칙칙폭폭, 규칙을 만들어요</small><h1>패턴 기차 공작소</h1></div><div class="pt-top-tools"><button class="pt-icon-button" type="button" data-action="repeat" aria-label="안내 다시 듣기">' + icon('hear') + '</button><button class="pt-icon-button" type="button" data-action="mute" aria-label="' + (view.muted ? '소리 켜기' : '음소거') + '" aria-pressed="' + view.muted + '">' + icon(view.muted ? 'mute' : 'sound') + '</button><button class="pt-icon-button" type="button" data-action="restart" aria-label="현재 기차 다시 만들기"' + (locked ? ' disabled' : '') + '>' + icon('restart') + '</button></div></header><nav class="pt-mode-bar" aria-label="추천 놀이 연령"><button class="pt-age-open" type="button" data-action="ages" aria-label="추천 나이 고르기, 지금 ' + view.age + '세" aria-expanded="' + !!view.agesOpen + '"' + (locked ? ' disabled' : '') + '><strong>' + view.age + '<small>세</small></strong>' + icon('gear') + '</button><div class="pt-ages" role="group" aria-label="추천 나이">' + [4, 5, 6, 7].map(n => '<button type="button" data-action="age" data-age="' + n + '" aria-pressed="' + (view.age === n) + '"' + (locked ? ' disabled' : '') + '>' + n + '<small>세</small></button>').join('') + '</div><div class="pt-route" aria-label="다섯 정거장">' + (view.mode === 'course' ? M().getTasks(view.level).map((t, i) => '<button type="button" data-action="stop" data-stop="' + i + '" aria-label="' + ORDINAL[i + 1] + ' 번째 놀이, ' + t.title + '" aria-current="' + (i === view.cursor ? 'step' : 'false') + '"' + (locked ? ' disabled' : '') + '><span>' + (i + 1) + '</span></button>').join('') : '<span class="pt-free-label">나의 자유 공작</span>') + '</div><button class="pt-free-toggle" type="button" data-action="' + (view.mode === 'free' ? 'course' : 'free') + '"' + (locked ? ' disabled' : '') + '>' + icon(view.mode === 'free' ? 'book' : 'spark') + '<span>' + (view.mode === 'free' ? '여행' : '자유 공작') + '</span></button></nav><main class="pt-workshop">' + guideHtml() + stageHtml() + paletteHtml() + footerHtml() + '</main>' + modalHtml() + '<div class="pt-drag-announcement" aria-live="polite"></div></div>';
     const viewport = view.container.querySelector('.pt-train-scroll'); if (viewport) viewport.scrollLeft = scroll;
     if (view.modal) { view.container.querySelector('.pt-dialog button')?.focus({ preventScroll: true }); }
     else if (focusAction && !locked) {
@@ -334,6 +338,8 @@
     const action = button.dataset.action;
     if (view.modal && !button.closest('.pt-dialog')) return;
     if (view.state.phase === 'RUNNING' && !['home', 'repeat', 'mute', 'scroll-left', 'scroll-right'].includes(action)) return;
+    if (action === 'ages') { view.agesOpen = !view.agesOpen; view.container.querySelector('.pt-app')?.classList.toggle('pt-ages-open', view.agesOpen); button.setAttribute('aria-expanded', String(view.agesOpen)); return; }
+    if (view.agesOpen) { view.agesOpen = false; view.container.querySelector('.pt-app')?.classList.remove('pt-ages-open'); view.container.querySelector('.pt-age-open')?.setAttribute('aria-expanded', 'false'); }
     if (action === 'home') { save(); const leave = view.options.closeToParkHome; destroy(); if (typeof leave === 'function') leave(); return; }
     if (action === 'repeat') { speak(view.state.phase === 'BUILDING' ? instruction() : resultText()); return; }
     if (action === 'mute') { view.muted = !view.muted; stopVoice(); save(); button.innerHTML = icon(view.muted ? 'mute' : 'sound'); button.setAttribute('aria-label', view.muted ? '소리 켜기' : '음소거'); button.setAttribute('aria-pressed', String(view.muted)); if (!view.muted) speak(instruction()); return; }
@@ -365,7 +371,7 @@
     if (action === 'remove') { dispatch({ type: 'remove', index: Number(button.dataset.index) }); speak('다시 태워도 좋아.'); return; }
     if (action === 'seed') { dispatch({ type: 'seed', index: Number(button.dataset.seed), token: view.erase ? null : view.state.selected }); return; }
     if (action === 'copy') { dispatch({ type: 'copy' }); speak('내 묶음이 세 번 이어졌어!'); return; }
-    if (action === 'period') { dispatch({ type: 'period', period: Number(button.dataset.period) }); speak(button.dataset.period + '칸 묶음으로 살펴보자.'); return; }
+    if (action === 'period') { dispatch({ type: 'period', period: Number(button.dataset.period) }); speak(countWord(Number(button.dataset.period)) + ' 칸 묶음으로 살펴보자.'); return; }
     if (action === 'undo') { dispatch({ type: 'undo' }); return; }
     if (action === 'start') { start(); return; }
     if (action === 'edit') { dispatch({ type: 'edit' }); speak('마음껏 고쳐 봐.'); return; }
@@ -466,7 +472,7 @@
   }
   function keyDown(event) {
     if (!view.container) return;
-    if (event.key === 'Escape') { cancelDrag(true); if (view.modal) { view.modal = null; draw(); } event.preventDefault(); return; }
+    if (event.key === 'Escape') { cancelDrag(true); if (view.modal || view.agesOpen) { view.modal = null; view.agesOpen = false; draw(); } event.preventDefault(); return; }
     if (view.modal && event.key === 'Tab') {
       const controls = [...view.container.querySelectorAll('.pt-dialog button:not(:disabled)')];
       const first = controls[0], last = controls[controls.length - 1];
@@ -523,7 +529,7 @@
     }
     if (!document.getElementById('sihyeon-pattern-train-style')) { const link = document.createElement('link'); link.id = 'sihyeon-pattern-train-style'; link.rel = 'stylesheet'; link.href = './css/games/pattern-train.css'; document.head.appendChild(link); }
     const back = container.closest('.game-play-screen')?.querySelector('.game-back-floating'); if (back) { view.previousBack = { element: back, hidden: back.hidden }; back.hidden = true; }
-    view.saveFailed = false; view.voiceFailed = false; view.suppressClickUntil = 0; loadPrefs(); loadCollection(); view.age = age(); view.level = view.prefs.levels[view.age] || view.age; view.cursor = view.prefs.cursors[view.level] || 0;
+    view.saveFailed = false; view.voiceFailed = false; view.suppressClickUntil = 0; view.agesOpen = false; loadPrefs(); loadCollection(); view.age = age(); view.level = view.prefs.levels[view.age] || view.age; view.cursor = view.prefs.cursors[view.level] || 0;
     bind(); if (view.prefs.mode === 'free') loadFree(view.prefs.freeTheme); else loadCourse(view.level, view.cursor, false);
   }
   window.SihyeonGames = window.SihyeonGames || {};

@@ -24,12 +24,13 @@
 .ns-age strong { font-size:21px; line-height:1; font-weight:400; }.ns-age small { font-size:10px; line-height:1.2; }
 .ns-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; min-width:0; }
 .ns-toolbar>button { display:flex; align-items:center; gap:6px; min-width:0; height:48px; padding:4px 7px; text-align:left; }
-.ns-toolbar>button>span:nth-child(2) { flex:1; min-width:0; }
+.ns-toolbar>button>.ns-tool-text { flex:1; min-width:0; }
+.ns-tool-short { display:none; }
 .ns-toolbar strong { display:block; font-size:15px; line-height:1.15; font-weight:400; }
 .ns-toolbar small { display:block; font-size:10px; line-height:1.25; }
-.ns-toolbar>button>span:last-child { flex:0 0 auto; font-size:12px; color:#678d79; }
+.ns-toolbar>button>.ns-tool-caret { flex:0 0 auto; font-size:16px; color:#678d79; }
 .ns-toolbar .ns-scene-button { grid-column:1/-1; height:46px; background:#e4eddb; border-color:#b4c5a7; }
-.ns-scene-button>span:nth-child(2) { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.ns-scene-button>.ns-tool-text { display:flex; align-items:center; justify-content:space-between; gap:5px; }
 .ns-scene-button strong { font-size:18px; }.ns-scene-icon { font-family:system-ui,sans-serif; font-size:28px; }
 .ns-toolbar-picture { display:block; flex:0 0 31px; width:31px; height:34px; }
 .ns-object-labels { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -111,7 +112,7 @@
   .ns-top { grid-column:1/-1; grid-row:1; }.ns-top h2 strong { font-size:23px; }.ns-top h2 small { font-size:12px; }
   .ns-toolbar { grid-column:1; grid-row:2; display:flex; flex-direction:column; justify-content:center; gap:12px; }
   .ns-toolbar>button { flex:0 0 auto; height:66px; padding:7px 10px; }.ns-toolbar .ns-scene-button { height:84px; }
-  .ns-scene-button>span:nth-child(2) { display:block; }.ns-scene-button strong { margin-top:5px; font-size:21px; }
+  .ns-scene-button>.ns-tool-text { display:block; }.ns-scene-button strong { margin-top:5px; font-size:21px; }
   .ns-toolbar strong { font-size:18px; }.ns-toolbar small { font-size:12px; }.ns-toolbar-picture { width:44px; height:44px; flex-basis:44px; }
   .ns-stage { grid-column:2; grid-row:2/4; grid-template-rows:auto 38px auto minmax(0,1fr) auto; gap:8px; padding:11px; }
   .ns-story-heading { min-height:42px; }.ns-caption { font-size:18px; }.ns-stage-badge { height:31px; flex-basis:40px; font-size:13px; }.ns-equation { font-size:28px; }
@@ -146,7 +147,7 @@
   .ns-top { grid-column:1/-1; grid-row:1; }.ns-top h2 strong { font-size:20px; }.ns-top h2 small { font-size:10px; }
   .ns-toolbar { grid-column:1; grid-row:2; display:flex; flex-direction:column; justify-content:center; gap:8px; }
   .ns-toolbar>button { flex:0 0 auto; height:54px; padding:5px 8px; }.ns-toolbar .ns-scene-button { height:60px; }
-  .ns-scene-button>span:nth-child(2) { display:block; }.ns-scene-button strong { margin-top:2px; font-size:18px; }.ns-toolbar strong { font-size:16px; }.ns-toolbar small { font-size:10px; }.ns-toolbar-picture { width:38px; height:38px; flex-basis:38px; }
+  .ns-scene-button>.ns-tool-text { display:block; }.ns-scene-button strong { margin-top:2px; font-size:18px; }.ns-toolbar strong { font-size:16px; }.ns-toolbar small { font-size:10px; }.ns-toolbar-picture { width:38px; height:38px; flex-basis:38px; }
   .ns-stage { grid-column:2; grid-row:2/4; grid-template-rows:auto 28px auto minmax(0,1fr) auto; gap:4px; padding:6px; border-radius:14px; }
   .ns-story-heading { min-height:30px; }.ns-stage-badge { height:25px; flex-basis:33px; font-size:11px; }.ns-caption { font-size:14px; }.ns-equation { font-size:22px; }
   .ns-zone { padding:5px; }.ns-zone>header { height:26px; }.ns-zone-count { font-size:21px; }.ns-zone>header>span { font-size:11px; }
@@ -165,3 +166,130 @@
   .ns-readings button { padding:4px 7px; }.ns-root .ns-replay { padding:4px 8px; }
 }
 @media(prefers-reduced-motion:reduce) { .ns-root * { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+
+/* ===== Finger-sized controls for a 4-year-old on a tablet =====
+   Every tappable control is at least 64x64 with 10px between targets, at every
+   viewport (no reliance on pointer:coarse). Labels stay on one line at 16px+.
+   Picture and story choosers are grids of square picture buttons. */
+.ns-root { grid-template-rows:64px auto minmax(0,1fr) auto; gap:10px; }
+.ns-root button { min-width:64px; min-height:64px; border-radius:16px; font-size:18px; line-height:1.15; white-space:nowrap; }
+.ns-root .ns-top { gap:10px; }
+.ns-root .ns-icon { flex:0 0 64px; width:64px; height:64px; border-radius:18px; font-size:30px; }
+.ns-root .ns-home { font-size:38px; }
+.ns-root .ns-age strong { font-size:22px; }
+.ns-root .ns-age small { font-size:16px; line-height:1.1; }
+.ns-root .ns-top h2 small { font-size:13px; }
+.ns-root .ns-toolbar { gap:10px; }
+.ns-root .ns-toolbar>button { height:64px; gap:8px; padding:4px 10px; }
+.ns-root .ns-toolbar strong { font-size:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ns-root .ns-toolbar small { font-size:16px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ns-root .ns-scene-button strong { font-size:20px; }
+.ns-root .ns-tool-icon { flex:0 0 auto; }
+.ns-root .ns-scene-icon { font-size:32px; line-height:1; }
+.ns-root .ns-number-icon { display:flex; align-items:center; justify-content:center; width:44px; height:36px; border-radius:10px; background:#e9e4cf; color:#5c6b4b; font-family:system-ui,sans-serif; font-size:18px; font-weight:700; letter-spacing:1px; }
+.ns-root .ns-toolbar-picture { width:44px; height:40px; flex-basis:44px; }
+.ns-root .ns-tool-short { font-size:16px; line-height:1.1; }
+.ns-root .ns-footer { gap:10px; min-height:64px; }
+.ns-root .ns-readings { gap:10px; }
+.ns-root .ns-readings button { padding:4px 12px; font-size:18px; }
+.ns-root .ns-replay { height:64px; padding:4px 16px; font-size:19px; }
+.ns-root .ns-english { font-size:16px; }
+.ns-root .ns-artwork-note,.ns-root .ns-audio-note { font-size:13px; line-height:16px; }
+.ns-root .ns-prediction>p { font-size:16px; margin-bottom:6px; }
+.ns-root .ns-prediction>div { gap:10px; }
+.ns-root .ns-prediction button { min-width:64px; height:64px; padding:4px 8px; font-size:26px; }
+.ns-root .ns-prediction button:last-child { font-size:18px; }
+.ns-root.ns-load-error button { padding:8px 20px; font-size:20px; }
+
+/* Dialogs */
+.ns-root .ns-dialog { width:min(100%,720px); gap:10px; }
+.ns-root .ns-dialog h3 { font-size:22px; }
+.ns-root .ns-dialog>header>button { flex:0 0 64px; width:64px; height:64px; border-radius:18px; font-size:28px; }
+.ns-root .ns-dialog-content { gap:10px; padding:2px; }
+.ns-root .ns-choice-tabs { gap:10px; }
+.ns-root .ns-choice-tabs>button { min-width:64px; height:64px; padding:4px 8px; font-size:18px; }
+.ns-root .ns-number-choices { grid-template-columns:repeat(6,minmax(64px,1fr)); gap:10px; }
+.ns-root .ns-number-choices>button { height:64px; font-size:30px; }
+.ns-root .ns-dialog-note { font-size:14px; }
+.ns-root .ns-categories { gap:10px; }
+.ns-root .ns-categories>button { flex-direction:column; gap:2px; min-width:64px; height:64px; padding:3px; font-size:16px; overflow-wrap:normal; }
+.ns-root .ns-categories>button>span { font-size:22px; line-height:1; }
+
+/* Square picture buttons: picture first, short name under it, clear selected state. */
+.ns-root .ns-scene-choices { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:5px; }
+.ns-root .ns-scene-choice { position:relative; aspect-ratio:1; min-height:96px; gap:4px; padding:8px; border-width:3px; border-radius:20px; }
+.ns-root .ns-scene-choice>span { font-size:clamp(44px,9vmin,72px); line-height:1.1; }
+.ns-root .ns-scene-choice strong { font-size:18px; }
+.ns-root .ns-scene-choice small { font-size:16px; }
+.ns-root .ns-picture-choices { grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); grid-auto-rows:max-content; gap:12px; align-content:start; padding:5px; }
+.ns-root .ns-object-choice { position:relative; aspect-ratio:1; height:auto; min-height:96px; gap:4px; padding:8px 3px 6px; border-width:3px; border-radius:20px; }
+.ns-root .ns-object-choice .qp-picture { flex:1 1 0; height:auto; min-height:0; }
+.ns-root .ns-object-choice>span:last-child { flex:0 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; line-height:1.2; }
+.ns-root .ns-scene-choice[aria-pressed="true"],.ns-root .ns-object-choice[aria-pressed="true"] { border-color:#2f7d5f; background:#e2f1d5; box-shadow:0 0 0 3px #2f7d5f; }
+.ns-root .ns-scene-choice[aria-pressed="true"]::after,.ns-root .ns-object-choice[aria-pressed="true"]::after { content:"\2713"; position:absolute; top:5px; right:5px; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#2f7d5f; color:#fff; font-family:system-ui,sans-serif; font-size:19px; font-weight:700; line-height:1; }
+.ns-root .ns-empty-art { font-size:17px; white-space:normal; }
+
+@media(max-width:479px) {
+  .ns-root .ns-number-choices { grid-template-columns:repeat(4,minmax(64px,1fr)); }
+  .ns-root .ns-readings button { padding:4px 8px; }
+  .ns-root .ns-toolbar>button { padding:4px 6px; gap:5px; }
+}
+@media(max-width:359px) {
+  .ns-root .ns-top { gap:10px; }
+  .ns-root .ns-top h2 small,.ns-root .ns-toolbar>button:not(.ns-scene-button)>.ns-tool-caret,.ns-root .ns-prediction>p { display:none; }
+  .ns-root .ns-top h2 strong { font-size:18px; }
+  .ns-root .ns-number-icon { width:36px; font-size:15px; letter-spacing:0; }
+  .ns-root .ns-toolbar-picture { width:36px; flex-basis:36px; }
+  .ns-root .ns-replay { padding:4px 10px; }
+}
+@media(min-width:700px) {
+  .ns-root { grid-template-columns:260px minmax(0,1fr); grid-template-rows:64px minmax(0,1fr) auto; gap:10px; }
+  .ns-root .ns-toolbar>button { height:72px; }
+  .ns-root .ns-toolbar .ns-scene-button { height:88px; }
+  .ns-root .ns-footer { display:grid; grid-template-columns:minmax(0,1fr); }
+  .ns-root .ns-readings { margin:0; }
+  .ns-root .ns-readings button { flex:1; }
+  .ns-root .ns-replay { width:100%; }
+  .ns-root .ns-scene-choices { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  /* Tabs on the left, pictures on the right: the grid keeps its room on short screens. */
+  .ns-root .ns-dialog[data-dialog-kind="pictures"] .ns-dialog-content { display:grid; grid-template-columns:290px minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr); gap:10px 12px; overflow:hidden; }
+  .ns-root .ns-dialog[data-dialog-kind="pictures"] .ns-dialog-content>* { grid-column:1; }
+  .ns-root .ns-dialog[data-dialog-kind="pictures"] .ns-picture-choices { grid-column:2; grid-row:1/-1; min-height:230px; }
+}
+@media(min-width:1000px) and (min-height:600px) {
+  .ns-root { grid-template-columns:280px minmax(0,1fr); gap:12px; }
+  .ns-root .ns-toolbar>button { height:80px; }
+  .ns-root .ns-toolbar .ns-scene-button { height:96px; }
+  .ns-root .ns-dialog { width:min(100%,820px); }
+}
+@media(max-height:599px) and (min-width:580px) {
+  .ns-root { grid-template-columns:250px minmax(0,1fr); grid-template-rows:64px minmax(0,1fr) auto; gap:10px; padding:6px; }
+  .ns-root .ns-toolbar { gap:10px; }
+  .ns-root .ns-toolbar>button,.ns-root .ns-toolbar .ns-scene-button { height:64px; padding:4px 8px; }
+  .ns-root .ns-toolbar strong,.ns-root .ns-scene-button strong { font-size:18px; margin-top:0; }
+  .ns-root .ns-footer { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+  .ns-root .ns-readings { margin:0; }
+  .ns-root .ns-readings button { flex:1; }
+  .ns-root .ns-replay { width:100%; }
+  .ns-root .ns-prediction { display:flex; align-items:center; gap:10px; }
+  .ns-root .ns-prediction>p { flex:1; min-width:0; margin:0; text-align:left; }
+  .ns-root .ns-prediction>div { flex:0 0 auto; }
+  .ns-root .ns-prediction button { flex:0 0 auto; min-width:72px; padding:4px 12px; }
+  .ns-root .ns-overlay { padding:6px; }
+  .ns-root .ns-dialog { max-height:calc(100dvh - 12px); padding:8px; gap:8px; }
+  .ns-root .ns-dialog[data-dialog-kind="numbers"] .ns-dialog-content { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:10px; }
+  .ns-root .ns-dialog[data-dialog-kind="numbers"] .ns-number-choices,.ns-root .ns-dialog[data-dialog-kind="numbers"] .ns-dialog-note { grid-column:1/-1; }
+  .ns-root .ns-scene-choices { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .ns-root .ns-dialog[data-dialog-kind="pictures"] .ns-dialog-content { display:grid; grid-template-columns:290px minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr); gap:10px 12px; overflow:hidden; }
+  .ns-root .ns-dialog[data-dialog-kind="pictures"] .ns-dialog-content>* { grid-column:1; }
+  .ns-root .ns-dialog[data-dialog-kind="pictures"] .ns-picture-choices { grid-column:2; grid-row:1/-1; min-height:0; }
+}
+/* Very short landscape: the three choosers become one row of picture squares. */
+@media(max-height:479px) and (min-width:580px) {
+  .ns-root .ns-toolbar { flex-direction:row; align-items:center; }
+  .ns-root .ns-toolbar>button,.ns-root .ns-toolbar .ns-scene-button { flex:1 1 0; flex-direction:column; justify-content:center; gap:3px; height:76px; padding:4px 2px; text-align:center; }
+  .ns-root .ns-toolbar>button>.ns-tool-text,.ns-root .ns-toolbar>button>.ns-tool-caret { display:none; }
+  .ns-root .ns-tool-short { display:block; }
+  .ns-root .ns-toolbar-picture { width:48px; height:34px; flex:0 0 34px; }
+  .ns-root .ns-number-icon { height:32px; }
+}

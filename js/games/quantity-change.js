@@ -242,19 +242,20 @@
   function pictureChoices() {
     const selected = selectedRef(), personal = view.choiceSourceKind === 'artwork';
     const objects = view.choiceObjects.filter(object => personal || object.category === view.category);
-    return '<div class="qc-choice-controls"><div class="qc-source-kinds" role="group" aria-label="그림 출처">' +
-      [['recommended', '추천 그림'], ['artwork', '내 그림']].map(([kind, label]) => '<button type="button" data-qc-action="sourceKind" data-value="' + kind + '" aria-pressed="' + (view.choiceSourceKind === kind) + '">' + label + '</button>').join('') + '</div>' +
-      (personal ? '' : '<div class="qc-categories" role="group" aria-label="그림 종류">' + categoryOptions().map(category => '<button type="button" data-qc-action="category" data-value="' + category[0] + '" aria-pressed="' + (view.category === category[0]) + '"><span aria-hidden="true">' + category[1] + '</span>' + category[2] + '</button>').join('') + '</div>') + '</div>' +
-      '<div class="qc-picture-choices">' + (objects.length ? objects.map(object => '<button type="button" class="qc-object-choice" data-qc-action="object" data-value="' + esc(object.id) + '" data-source-kind="' + object.sourceKind + '" aria-label="' + (personal ? '내 그림 ' : '추천 그림 ') + esc(object.nameKo) + ' 고르기" aria-pressed="' + (selected.id === object.id && selected.sourceKind === object.sourceKind) + '">' + C().picture(object) + '<span>' + esc(object.nameKo) + '</span></button>').join('') :
+    // Square picture buttons: the picture carries the meaning, the short name sits under it.
+    return (personal ? '' : '<div class="qc-choice-controls"><div class="qc-categories" role="group" aria-label="그림 종류">' + categoryOptions().map(category => '<button type="button" data-qc-action="category" data-value="' + category[0] + '" aria-pressed="' + (view.category === category[0]) + '"><span aria-hidden="true">' + category[1] + '</span><b>' + category[2] + '</b></button>').join('') + '</div></div>') +
+      '<div class="qc-picture-choices">' + (objects.length ? objects.map(object => '<button type="button" class="qc-object-choice" data-qc-action="object" data-value="' + esc(object.id) + '" data-source-kind="' + object.sourceKind + '" aria-label="' + (personal ? '내 그림 ' : '추천 그림 ') + esc(object.nameKo) + ' 고르기" aria-pressed="' + (selected.id === object.id && selected.sourceKind === object.sourceKind) + '">' + C().picture(object) + '<span class="qc-choice-name">' + esc(object.nameKo) + '</span></button>').join('') :
         '<div class="qc-choice-empty"><p>불러올 내 그림이 없어요.</p><p>그림판에서 먼저 색칠해 보세요.</p><button type="button" data-qc-action="sourceKind" data-value="recommended">추천 그림 보기</button></div>') + '</div>';
   }
   function paintDialog() {
     view.container?.querySelector('.qc-picture-overlay')?.remove();
     if (!view.container || !view.dialog) return;
     const overlay = document.createElement('div'); overlay.className = 'qc-picture-overlay';
-    overlay.innerHTML = '<section class="qc-picture-dialog" role="dialog" aria-modal="true" aria-labelledby="qc-dialog-title"><header><h3 id="qc-dialog-title">' +
+    overlay.innerHTML = '<section class="qc-picture-dialog" data-source-kind="' + view.choiceSourceKind + '" role="dialog" aria-modal="true" aria-labelledby="qc-dialog-title"><header><h3 id="qc-dialog-title">' +
       (view.state.mode === 'compare' ? values().activeTerm === 'a' ? '왼쪽 그림을 골라요' : '오른쪽 그림을 골라요' : '어떤 그림이 떠날까요?') +
-      '</h3><button type="button" data-qc-action="closeDialog" aria-label="그림 선택창 닫기">✕</button></header>' + pictureChoices() + '</section>';
+      '</h3><button type="button" class="qc-dialog-close" data-qc-action="closeDialog" aria-label="그림 선택창 닫기">✕</button><div class="qc-source-kinds" role="group" aria-label="그림 출처">' +
+      [['recommended', '⭐', '추천 그림'], ['artwork', '🎨', '내 그림']].map(([kind, icon, label]) => '<button type="button" data-qc-action="sourceKind" data-value="' + kind + '" aria-pressed="' + (view.choiceSourceKind === kind) + '"><span aria-hidden="true">' + icon + '</span>' + label + '</button>').join('') +
+      '</div></header>' + pictureChoices() + '</section>';
     view.container.querySelector('.qc-root').appendChild(overlay);
     C().preparePictures(overlay);
     overlay.querySelector('[data-qc-action="closeDialog"]').focus();

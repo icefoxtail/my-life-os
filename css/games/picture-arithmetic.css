@@ -19,7 +19,6 @@
 @media(max-width:699px){.pa-picker .pa-inline-pictures,.pa-picker .pa-choose-picture{display:none}.pa-picker .pa-limit-note{display:none}.pa-root .pa-term-picture-button,.pa-root .pa-share-picture-button{width:44px;height:44px;flex-basis:44px}.pa-root .pa-term-number{height:44px}.pa-term-info small{max-width:55px}.pa-term-info strong{font-size:29px}.pa-term{min-height:52px}.pa-picture-dialog{padding:10px;gap:8px}.pa-picture-dialog h3{font-size:18px}.pa-picture-dialog .pa-object-choice{height:100px;padding:5px}.pa-root .pa-picture-dialog .pa-object-choice .qp-picture{height:65px}.pa-picture-dialog .pa-categories button{font-size:12px}}
 @media(max-width:579px) and (max-height:699px){.pa-root{padding:6px;gap:4px;grid-template-rows:44px 44px minmax(0,1fr) auto auto}.pa-top{gap:7px}.pa-top h2{font-size:11px}.pa-top h2 strong{font-size:18px}.pa-icon{width:44px;height:44px}.pa-top-tools{gap:4px}.pa-stage{padding:6px;gap:4px;border-radius:14px}.pa-expression{height:52px;gap:3px}.pa-root .pa-term{height:52px;min-height:52px;padding:2px}.pa-operator{font-size:20px}.pa-answer{min-width:34px;padding:3px 4px}.pa-answer strong{font-size:28px}.pa-answer small{font-size:10px}.pa-term-info small{max-width:44px;font-size:9px}.pa-term-info strong{font-size:27px}.pa-share-source{gap:3px}.pa-share-source small{font-size:10px;max-width:55px}.pa-share-source strong{font-size:27px}.pa-share-divisor{height:52px;min-width:44px;padding:2px 3px}.pa-share-divisor strong{font-size:28px}.pa-share-divisor small{font-size:10px}.pa-remainder{min-width:33px;padding:4px}.pa-remainder small{font-size:10px}.pa-remainder strong{font-size:25px}.pa-progress{min-height:32px;padding:2px 3px;gap:5px}.pa-count-now{font-size:27px;min-width:31px}.pa-count-word{font-size:13px}.pa-status{font-size:10px}.pa-picker{padding:6px;gap:5px;overflow:visible}.pa-picker .pa-picker-heading,.pa-picker .pa-group-picker{display:none}.pa-numbers{gap:5px}.pa-numbers button{height:44px;min-height:44px}.pa-pool{padding:5px}.pa-group>header strong{font-size:11px}.pa-footer{gap:7px}.pa-readings button{padding:5px 7px}.pa-replay{padding:5px 9px}.pa-sound-note{font-size:10px;line-height:12px}}
 @media(max-width:379px){.pa-root .pa-term{gap:0}.pa-root .pa-term-picture-button{padding:1px}.pa-root .pa-term-number{padding:0}.pa-term-info small{max-width:40px}.pa-picture-dialog .pa-categories button{font-size:10px}.pa-picture-dialog .pa-object-choice>span:last-child{font-size:11px}}
-@media(max-height:599px) and (min-width:580px){.pa-picker>.pa-inline-pictures,.pa-picker>.pa-group-picker,.pa-picker>.pa-picker-heading{display:none}.pa-picker>.pa-choose-picture{flex-shrink:0}}
 /* Keep source controls inside the picture dialog's existing controls row. */
 .pa-choice-controls{display:grid;gap:6px;min-width:0}
 .pa-source-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -31,7 +30,6 @@
 .pa-choice-empty button{padding:6px 12px;font-size:14px}
 .pa-source-badge{position:absolute;top:1px;left:1px;min-width:16px;padding:1px 3px;border-radius:4px;background:#427d70;color:#fffaf0;font-size:10px;line-height:12px;pointer-events:none}
 .pa-footer{row-gap:2px;min-height:44px}.pa-sound-note{line-height:13px}
-@media(max-height:599px) and (min-width:580px){.pa-root{grid-template-rows:44px 44px minmax(0,1fr) auto}}
 /* Keep both name and number readable inside the compact 44px term button. */
 @media(max-width:579px) and (max-height:699px){.pa-term-info{gap:1px}.pa-term-info small{font-size:11px;line-height:14px;flex-shrink:0}.pa-term-info strong{font-size:26px;line-height:28px;flex-shrink:0}.pa-show-result .pa-answer{transform:none}}
 
@@ -62,14 +60,197 @@
   .pa-play-controls{gap:4px}
   .pa-play-controls button{font-size:12px;padding:4px}
 }
-/* Put mode choices over the number panel on short landscape screens, so the
-   pictures retain a useful viewport while every control keeps a 44px target. */
-@media(max-height:599px) and (min-width:580px){
-  .pa-root{grid-template-rows:44px minmax(0,1fr) auto}
-  .pa-stage{grid-column:1;grid-row:2}
-  .pa-footer{grid-column:1;grid-row:3}
-  .pa-modes{grid-column:2;grid-row:1;z-index:1;margin:0 6px;gap:5px}
-  .pa-modes button{font-size:12px;padding:3px 1px;white-space:nowrap}
-  .pa-modes button span{font-size:16px}
-  .pa-picker{grid-column:2;grid-row:1/-1;padding-top:54px}
+
+/* ==========================================================================
+   Touch-size pass: a 4-year-old taps with a finger on a landscape tablet.
+   Every tappable control is at least 64x64 with 10px between targets, labels
+   stay on one line at 16px or more, and pictures are chosen from a grid of
+   square picture buttons in the dialog. Sizes hold by themselves here; they do
+   not depend on pointer:coarse.
+   ========================================================================== */
+
+/* --- A. All sizes: label parts, picture launcher, square picture dialog --- */
+.pa-root .pa-btn-icon{font-family:system-ui,sans-serif;font-weight:700;line-height:1}
+.pa-root .pa-btn-label{white-space:nowrap}
+.pa-root .pa-play-controls button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pa-root .pa-modes button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.pa-root .pa-modes button b,.pa-root .pa-categories button b,.pa-root .pa-source-kinds button b{font-weight:400;white-space:nowrap}
+.pa-root .pa-picker>.pa-inline-pictures{display:none}
+.pa-root .pa-choose-picture>.pa-choose-label{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;flex:1 1 auto;text-align:left;font-size:18px}
+.pa-root .pa-choose-label small{font-size:16px;line-height:1.15;color:#56705b;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-root .pa-choose-label strong{font-size:19px;line-height:1.15;font-weight:400;white-space:nowrap}
+.pa-root .pa-choose-picture>.pa-choose-arrow{display:block;flex:0 0 auto;font-size:22px;line-height:1;color:var(--pa-green);gap:0}
+
+.pa-root .pa-picture-overlay{padding:8px}
+.pa-root .pa-picture-dialog{width:min(100%,900px);max-height:calc(100dvh - 16px);padding:12px;gap:10px}
+.pa-root .pa-picture-dialog h3{font-size:22px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-root .pa-picture-dialog>header button{flex:0 0 64px;width:64px;height:64px;font-size:26px;border-radius:18px}
+.pa-root .pa-picture-dialog .pa-choice-controls{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+.pa-root .pa-picture-dialog .pa-source-kinds{display:flex;gap:10px;flex:2 1 190px;min-width:0}
+.pa-root .pa-picture-dialog .pa-categories{display:flex;gap:10px;flex:4 1 320px;min-width:0;min-height:64px}
+.pa-root .pa-picture-dialog .pa-source-kinds>button,.pa-root .pa-picture-dialog .pa-categories>button{flex:1 1 0;min-width:64px;min-height:64px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px 4px;font-size:16px;line-height:1.1;border-radius:16px;border-width:3px}
+.pa-root .pa-picture-dialog .pa-source-kinds>button>span,.pa-root .pa-picture-dialog .pa-categories>button>span{font-size:24px;line-height:1}
+.pa-root .pa-picture-dialog .pa-objects{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-rows:max-content;gap:12px;padding:6px;max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+.pa-root .pa-picture-dialog .pa-object-choice{position:relative;width:100%;height:auto;min-height:88px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px 6px;border-width:3px;border-radius:18px;background:#fff;overflow:hidden}
+.pa-root .pa-picture-dialog .pa-object-choice .qp-picture{flex:1 1 0;width:100%;height:auto;min-height:0}
+.pa-root .pa-object-choice>span.pa-object-name,.pa-root .pa-picture-dialog .pa-object-choice>span.pa-object-name{display:block;flex:0 0 auto;max-width:100%;min-height:0;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.pa-root .pa-object-choice>span.pa-object-check,.pa-root .pa-picture-dialog .pa-object-choice>span.pa-object-check{display:none;position:absolute;top:4px;right:4px;width:26px;height:26px;min-height:0;max-width:none;border-radius:50%;background:var(--pa-green);color:#fff;font:700 17px/26px system-ui,sans-serif;text-align:center;white-space:nowrap}
+.pa-root .pa-picture-dialog .pa-object-choice[aria-pressed="true"]{border-color:var(--pa-green);background:#e2eedb;box-shadow:0 0 0 3px var(--pa-green)}
+.pa-root .pa-picture-dialog .pa-object-choice[aria-pressed="true"]>span.pa-object-check{display:block}
+.pa-root .pa-dialog-groups .pa-group-buttons{gap:12px}
+.pa-root .pa-dialog-groups .pa-group-buttons button{height:88px;min-height:88px;font-size:36px;border-radius:18px}
+@media(min-width:700px){.pa-root .pa-picture-dialog .pa-objects{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}}
+.pa-root .pa-choice-empty p{font-size:16px}
+.pa-root .pa-choice-empty button{min-height:64px;padding:0 20px;font-size:18px;border-radius:16px;white-space:nowrap}
+
+/* --- B. Tablet and larger: 64px targets everywhere ----------------------- */
+@media(min-width:580px),(min-height:700px){
+  .pa-root{padding:10px;gap:10px}
+  .pa-root .pa-top{gap:10px}
+  .pa-root .pa-top-tools{gap:10px}
+  .pa-root .pa-icon{width:64px;height:64px;font-size:30px;border-radius:18px}
+  .pa-root .pa-age strong{font-size:26px}
+  .pa-root .pa-age small{font-size:16px;line-height:1.1;white-space:nowrap}
+  .pa-root .pa-modes{gap:10px}
+  .pa-root .pa-modes button{height:64px;min-height:64px;padding:0 10px;font-size:20px;border-radius:18px}
+  .pa-root .pa-modes button span{font-size:26px}
+
+  .pa-root .pa-stage{padding:8px;gap:8px}
+  .pa-root .pa-expression{height:auto;gap:6px}
+  .pa-root .pa-term{height:auto;min-height:0;padding:4px;gap:10px;border-radius:18px}
+  .pa-root .pa-term-picture-button,.pa-root .pa-share-picture-button{width:64px;height:64px;flex:0 0 64px;padding:3px;border-width:2px;border-radius:14px}
+  .pa-root .pa-term-number{height:64px;min-width:64px;padding:0 4px;border:2px solid var(--pa-border);border-radius:14px;background:var(--pa-paper)}
+  .pa-root .pa-term-number[aria-pressed="true"]{border-color:var(--pa-green);background:#e2eedb}
+  .pa-root .pa-term-info small{font-size:16px;line-height:1.1;max-width:120px}
+  .pa-root .pa-term-info strong{font-size:34px;line-height:1}
+  .pa-root .pa-picture-edit,.pa-root .pa-term-edit{font-size:14px;line-height:14px}
+  .pa-root .pa-share-source{gap:10px}
+  .pa-root .pa-share-divisor{width:auto;min-width:64px;height:64px;min-height:64px;padding:2px 8px;border-radius:14px;justify-content:center}
+  .pa-root .pa-share-divisor small{font-size:16px;line-height:1.1}
+  .pa-root .pa-share-divisor strong{font-size:32px;line-height:1}
+  .pa-root .pa-answer{min-width:52px}
+  .pa-root .pa-next-choices{gap:10px;margin:10px 0}
+  .pa-root .pa-next-choices button{flex:1 1 auto;min-height:64px;padding:0 14px;font-size:18px;border-radius:16px;white-space:nowrap}
+
+  .pa-root .pa-picker{padding:10px;gap:10px;border-radius:20px}
+  .pa-root .pa-picker-heading{font-size:17px}
+  .pa-root .pa-picker-heading span{font-size:14px}
+  .pa-root .pa-choose-picture{min-height:72px;padding:6px 12px;gap:10px;border-radius:18px;flex-shrink:0}
+  .pa-root .pa-choose-picture .qp-picture{width:60px;height:56px;flex:0 0 60px}
+  .pa-root .pa-ranges{gap:10px;margin-top:0;flex-shrink:0}
+  .pa-root .pa-ranges button{height:64px;min-height:64px;min-width:64px;padding:0;font-size:20px;border-radius:16px;white-space:nowrap}
+  .pa-root .pa-numbers{gap:10px;flex-shrink:0}
+  .pa-root .pa-numbers button{height:64px;min-height:64px;min-width:64px;font-size:30px;border-radius:16px}
+  .pa-root .pa-group-picker{flex-shrink:0}
+  .pa-root .pa-group-picker>strong{font-size:17px;margin-bottom:8px}
+  .pa-root .pa-picker .pa-group-buttons{gap:10px}
+  .pa-root .pa-picker .pa-group-buttons button{height:64px;min-height:64px;min-width:64px;font-size:28px;border-radius:16px}
+  .pa-root .pa-limit-note{font-size:15px}
+
+  .pa-root .pa-footer{gap:10px;min-height:64px}
+  .pa-root .pa-play-controls{gap:10px;padding:0}
+  .pa-root .pa-readings{gap:10px}
+  .pa-root .pa-play-controls button{height:64px;min-height:64px;min-width:64px;padding:0 16px;font-size:19px;border-radius:18px;white-space:nowrap}
+  .pa-root .pa-play-controls .pa-btn-icon{font-size:22px}
+  .pa-root .pa-english{font-size:17px;line-height:64px}
+  .pa-root .pa-sound-note{font-size:15px;line-height:1.3}
+  .pa-root.pa-load-error button{min-height:64px;padding:0 24px;font-size:20px;border-radius:18px}
 }
+
+/* --- C. Landscape: play area left, large number pad right ---------------- */
+@media(min-width:580px) and (orientation:landscape){
+  .pa-root{grid-template-columns:minmax(0,1fr) clamp(312px,27vw,360px);grid-template-rows:64px minmax(0,1fr) auto}
+  .pa-root .pa-top{grid-column:1/-1;grid-row:1}
+  .pa-root .pa-top h2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .pa-root .pa-top-tools{margin-left:auto}
+  .pa-root .pa-modes{grid-column:1/-1;grid-row:1;z-index:1;margin:0 158px 0 74px}
+  .pa-root .pa-stage{grid-column:1;grid-row:2}
+  .pa-root .pa-picker{grid-column:2;grid-row:2;display:flex;flex-direction:column;padding:10px}
+  .pa-root .pa-footer{grid-column:1/-1;grid-row:3;flex-wrap:wrap}
+  .pa-root .pa-picker-heading{display:none}
+  .pa-root .pa-numbers{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pa-root .pa-picker .pa-group-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pa-root .pa-picker>.pa-group-picker,.pa-root .pa-picker>.pa-limit-note{display:none}
+}
+@media(min-width:580px) and (orientation:landscape) and (min-height:740px){
+  .pa-root .pa-picker>.pa-group-picker,.pa-root .pa-picker>.pa-limit-note{display:block}
+}
+@media(min-width:1100px) and (orientation:landscape){
+  .pa-root .pa-top h2{position:static;width:auto;height:auto;margin:0;overflow:visible;clip-path:none;font-size:15px;flex:0 0 auto}
+  .pa-root .pa-top h2 strong{font-size:22px}
+  .pa-root .pa-modes{margin-left:250px;max-width:620px}
+}
+/* Short landscape tablets: the picture button beside each number opens the
+   picture grid, so the side panel is only the number pad. */
+@media(min-width:580px) and (orientation:landscape) and (max-height:599px){
+  .pa-root{padding:8px;gap:8px}
+  .pa-root .pa-stage{padding:6px;gap:5px}
+  .pa-root .pa-picker{padding:8px}
+  .pa-root .pa-picker>.pa-choose-picture{display:none}
+  .pa-root .pa-play-controls button{font-size:18px;padding:0 12px}
+}
+@media(min-width:580px) and (orientation:landscape) and (max-width:899px){
+  .pa-root .pa-term{gap:10px;padding:2px}
+  .pa-root .pa-term-info small{display:none}
+  .pa-root .pa-term-info strong{font-size:38px}
+  .pa-root .pa-expression{gap:3px}
+  .pa-root .pa-answer{min-width:44px;padding:3px 4px}
+  .pa-root .pa-operator{font-size:22px}
+}
+/* Phone-height landscape (fallback): the number pad uses the full side
+   height and may scroll; the count readout floats over the board corner so
+   the pictures keep the most room. */
+@media(min-width:580px) and (orientation:landscape) and (max-height:430px){
+  .pa-root .pa-picker{grid-row:2/4;padding:6px}
+  .pa-root .pa-footer{grid-column:1}
+  .pa-root .pa-play-controls{overflow:visible}
+  .pa-root .pa-pause .pa-btn-label,.pa-root .pa-replay .pa-btn-label{display:none}
+  .pa-root .pa-play-controls button{padding:0 10px}
+  .pa-root .pa-stage{position:relative;grid-template-rows:auto minmax(0,1fr);padding:4px}
+  .pa-root .pa-board{padding-bottom:40px}
+  .pa-root .pa-progress{position:absolute;right:8px;bottom:8px;z-index:3;min-height:0;padding:3px 10px;border:1px solid #cfd8c2;border-radius:12px;background:#fffaf0ee;pointer-events:none}
+  .pa-root .pa-status{display:none}
+}
+/* Very short screens: the dialog's close button shares a row with the tabs
+   so two rows of square pictures stay visible. */
+@media(min-width:580px) and (max-height:520px){
+  .pa-root .pa-picture-dialog:has(.pa-choice-controls){grid-template-columns:minmax(0,1fr) 64px;grid-template-rows:auto minmax(0,1fr)}
+  .pa-root .pa-picture-dialog:has(.pa-choice-controls)>header{grid-column:2;grid-row:1;align-self:start}
+  .pa-root .pa-picture-dialog:has(.pa-choice-controls)>header h3{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+  .pa-root .pa-picture-dialog:has(.pa-choice-controls)>.pa-choice-controls{grid-column:1;grid-row:1;flex-wrap:nowrap}
+  .pa-root .pa-picture-dialog:has(.pa-choice-controls)>.pa-objects{grid-column:1/-1;grid-row:2}
+  .pa-root .pa-picture-dialog .pa-source-kinds,.pa-root .pa-picture-dialog .pa-categories{flex-basis:0}
+}
+
+/* --- D. Portrait tablets and tall phones: stacked ------------------------ */
+@media(orientation:portrait) and (min-width:580px),(orientation:portrait) and (min-height:700px){
+  .pa-root{grid-template-columns:minmax(0,1fr);grid-template-rows:64px 64px minmax(0,1fr) auto auto}
+  .pa-root .pa-top,.pa-root .pa-modes,.pa-root .pa-stage,.pa-root .pa-picker,.pa-root .pa-footer{grid-column:1;grid-row:auto}
+  .pa-root .pa-picker{display:flex;flex-direction:column;overflow:visible}
+  .pa-root .pa-picker-heading{display:none}
+  .pa-root .pa-numbers{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .pa-root .pa-picker .pa-group-buttons{display:flex}
+  .pa-root .pa-play-controls{flex-wrap:wrap;overflow:visible}
+}
+/* Tall phones: ranges share the number grid so the pictures keep their room. */
+@media(orientation:portrait) and (max-width:579px) and (min-height:700px){
+  .pa-root{padding:8px;gap:10px}
+  .pa-root .pa-picture-dialog .pa-objects{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:4px}
+  .pa-root .pa-top h2{font-size:13px}
+  .pa-root .pa-top h2 strong{font-size:19px}
+  .pa-root .pa-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0;border:0;border-radius:0;background:transparent}
+  .pa-root .pa-picker>.pa-choose-picture,.pa-root .pa-picker>.pa-group-picker,.pa-root .pa-picker>.pa-limit-note{display:none}
+  .pa-root .pa-picker>.pa-numbers,.pa-root .pa-picker>.pa-ranges{display:contents}
+  .pa-root .pa-ranges button{order:2;font-size:17px;background:#e3dcc6}
+  .pa-root .pa-ranges button[aria-pressed="true"]{background:#cfe2c4}
+  .pa-root .pa-term{gap:4px;padding:2px}
+  .pa-root .pa-term-info small{display:none}
+  .pa-root .pa-term-info strong{font-size:36px}
+  .pa-root .pa-expression{gap:3px}
+  .pa-root .pa-answer{min-width:44px;padding:3px 4px}
+  .pa-root .pa-share-source{gap:6px}
+  .pa-root .pa-play-controls button{padding:0 12px;font-size:18px}
+  .pa-root .pa-next-choices button{font-size:17px;padding:0 10px}
+}
+/* The little "opens a chooser" marks never drop below 16px. */
+.pa-root .pa-picture-edit,.pa-root .pa-term-edit{font-size:16px!important}

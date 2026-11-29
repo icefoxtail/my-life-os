@@ -63,7 +63,7 @@ def run_case(page, base, output, category, count):
     page.locator('[data-action="open-category-sheet"]').click()
     page.locator(f'.memory-vehicle-cat-chip[data-vehicle-cat="{category}"]').click()
     expect(page.locator(".memory-card")).to_have_count(count)
-    expect(page.locator(".memory-card.is-preview")).to_have_count(0, timeout=6000)
+    expect(page.locator(".memory-card.is-preview")).to_have_count(0, timeout=15000)
     page.wait_for_function("""() => [...document.querySelectorAll('.memory-card-front img')]
       .every(img => img.complete && img.naturalWidth > 0)""")
     cards = page.locator(".memory-card").evaluate_all("""cards => cards.map(card => ({

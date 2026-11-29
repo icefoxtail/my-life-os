@@ -797,11 +797,12 @@
           justify-content: center;
           gap: 4px;
           flex: 0 0 auto;
-          min-width: 48px;
-          min-height: 48px;
-          padding: 6px 9px;
-          border: 2px solid #a4bcd0;
-          border-radius: 14px;
+          min-width: 96px;
+          min-height: 68px;
+          padding: 6px 12px;
+          border: 3px solid #a4bcd0;
+          border-radius: 18px;
+          white-space: nowrap;
           background: #fff;
           color: #17324a;
           font: inherit;
@@ -812,7 +813,8 @@
 
         .cb-help-toggle[aria-pressed="true"] { background: #fff4b7; border-color: #d6a825; }
         .cb-help-toggle:focus-visible { outline: 3px solid #1769aa; outline-offset: 3px; }
-        .cb-help-label { font-size: 14px; font-weight: 900; }
+        .cb-help-toggle { font-size: 30px; }
+        .cb-help-label { font-size: 18px; font-weight: 900; }
 
         .cb-dot {
           width: 22px;

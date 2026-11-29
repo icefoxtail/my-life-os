@@ -86,6 +86,7 @@ def compare_geometry(page):
 
 def compare_case(page, base, out, width, height):
     enter(page, base)
+    tap(page, "ages")  # age chips now live behind the gear button
     tap(page, "age", '[data-age="7"]')
     tap(page, "stop", '[data-stop="3"]')
     first = ["cat", "rabbit", "cat", "rabbit", "cat", "rabbit", "cat", "rabbit"]

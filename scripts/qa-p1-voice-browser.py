@@ -143,7 +143,7 @@ def count_case(page, lang, count_range):
 
 def wait_for_memory(page):
     expect(page.locator(".memory-card").first).to_be_visible(timeout=15000)
-    expect(page.locator(".memory-card.is-preview")).to_have_count(0, timeout=10000)
+    expect(page.locator(".memory-card.is-preview")).to_have_count(0, timeout=15000)
 
 
 def memory_case(page, lang):

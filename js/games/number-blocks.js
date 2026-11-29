@@ -660,7 +660,7 @@
     mergedEl.style.transform = 'scale(0.2)';
     stage.appendChild(mergedEl);
 
-    speak(`${BLOCK_META[oldVal].name}이랑 ${BLOCK_META[newVal].name} 합체! 그래서 ${BLOCK_META[sum].name}!`, 0.94);
+    speak(`${BLOCK_META[oldVal].name}${oldVal === 1 ? '랑' : '이랑'} ${BLOCK_META[newVal].name} 합체! 그래서 ${BLOCK_META[sum].name}!`, 0.94);
 
     requestAnimationFrame(() => {
       mergedEl.style.transition = 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';

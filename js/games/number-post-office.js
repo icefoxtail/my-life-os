@@ -36,6 +36,8 @@
     if (n === 20 && counter) return '스무';
     return ['', '열', '스물', '서른', '마흔'][Math.floor(n / 10)] + ones[n % 10];
   }
+  function countLabel(n, counter) { return n > 0 && n < 50 ? numberWord(n, true) + ' ' + counter : String(n) + counter; }
+  function spoken(text) { return String(text).replace(/[\u{1F000}-\u{1FAFF}\u2190-\u21FF\u2600-\u27BF\uFE0F+]/gu, ' ').replace(/\s+/g, ' ').trim(); }
   function timer(fn, delay) {
     const id = window.setTimeout(function () { view.timers.delete(id); if (view.container) fn(); }, delay);
     view.timers.add(id);
@@ -185,7 +187,7 @@
     return '<div class="npo-request"><div class="npo-friend">' + picture(animal.id, animal.emoji) + '<span>' + esc(animal.name) + '</span></div>' +
       '<div class="npo-order"><div class="npo-order-title"><span>' + instruction + '</span><button type="button" class="npo-range" data-action="challenge" aria-label="도전 수량 바꾸기">' + esc(mission.challenge.replace('-', '~')) + ' <span>▾</span></button></div>' +
       '<div class="npo-goals">' + mission.requirements.map(function (need) {
-        return '<button type="button" class="npo-goal" data-action="goal" aria-label="' + esc(typeOf(need.type).name) + ' ' + need.count + '개 주문 그림 보기">' + itemPicture(need.type) + '<strong>' + need.count + '<small>개</small></strong><span class="npo-mini-tens">' + goalDots(need.count) + '</span><span class="npo-expand" aria-hidden="true">⌕</span></button>';
+        return '<button type="button" class="npo-goal" data-action="goal" aria-label="' + esc(typeOf(need.type).name) + ' ' + countLabel(need.count, '개') + ' 주문 그림 보기">' + itemPicture(need.type) + '<strong>' + need.count + '<small>개</small></strong><span class="npo-mini-tens">' + goalDots(need.count) + '</span><span class="npo-expand" aria-hidden="true">⌕</span></button>';
       }).join('') + '</div></div></div>';
   }
   function routeHtml(state) {
@@ -199,7 +201,7 @@
   }
   function pager(which, index, total) {
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    return '<div class="npo-pager"><button type="button" data-action="' + which + '-prev" aria-label="앞의 열 개" ' + (index <= 0 ? 'disabled' : '') + '>‹</button><span>' + (pages > 1 ? ((index * 10 + 1) + ' ~ ' + Math.min(total, (index + 1) * 10)) : '하나씩 톡!') + '</span><button type="button" data-action="' + which + '-next" aria-label="다음 열 개" ' + (index >= pages - 1 ? 'disabled' : '') + '>›</button></div>';
+    return '<div class="npo-pager' + (pages > 1 ? '' : ' npo-pager-single') + '"><button type="button" data-action="' + which + '-prev" aria-label="앞의 열 개" ' + (index <= 0 ? 'disabled' : '') + '>‹</button><span>' + (pages > 1 ? ((index * 10 + 1) + ' ~ ' + Math.min(total, (index + 1) * 10)) : '하나씩 톡!') + '</span><button type="button" data-action="' + which + '-next" aria-label="다음 열 개" ' + (index >= pages - 1 ? 'disabled' : '') + '>›</button></div>';
   }
   function warehouseHtml(state) {
     const types = state.mission.requirements.map(function (need) { return need.type; });
@@ -208,7 +210,7 @@
     view.stockPage = Math.max(0, Math.min(view.stockPage, Math.ceil(all.length / PAGE_SIZE) - 1));
     const visible = all.slice(view.stockPage * PAGE_SIZE, (view.stockPage + 1) * PAGE_SIZE);
     return '<section class="npo-warehouse npo-panel" data-drop-warehouse="true" aria-label="물건 창고"><div class="npo-panel-top"><h2>물건 창고</h2><div class="npo-types">' + types.map(function (type) {
-      return '<button type="button" class="npo-type ' + (type === view.stockType ? 'active' : '') + '" data-action="type" data-type="' + type + '" aria-label="' + esc(typeOf(type).name) + ' 창고" aria-pressed="' + (type === view.stockType) + '">' + itemPicture(type) + '</button>';
+      return '<button type="button" class="npo-type ' + (type === view.stockType ? 'active' : '') + '" data-action="type" data-type="' + type + '" aria-label="' + esc(typeOf(type).name) + ' 창고" aria-pressed="' + (type === view.stockType) + '">' + itemPicture(type) + '<span class="npo-type-name" aria-hidden="true">' + esc(typeOf(type).name) + '</span></button>';
     }).join('') + '</div></div><div class="npo-stock-grid npo-ten-grid">' + Array.from({ length: PAGE_SIZE }, function (_, slot) {
       const item = visible[slot];
       if (!item) return '<span class="npo-empty-slot" aria-hidden="true"></span>';
@@ -232,7 +234,7 @@
     const visible = loose.slice(view.cargoPage * PAGE_SIZE, (view.cargoPage + 1) * PAGE_SIZE);
     return '<section class="npo-cargo npo-panel" aria-label="배달 짐칸"><div class="npo-panel-top"><h2>배달 짐칸</h2><button type="button" class="npo-reset" data-action="reset" aria-label="상자 다시 담기">↻</button></div>' +
       '<div class="npo-trucks">' + Array.from({ length: state.mission.truckCount }, function (_, i) {
-        return '<button type="button" class="npo-truck-tab ' + (i === view.activeTruck ? 'active' : '') + '" data-action="truck" data-truck="' + i + '" data-drop-truck="' + i + '" aria-pressed="' + (i === view.activeTruck) + '" aria-label="' + (i + 1) + '번 차, ' + counts.byTruck[i] + '개 실음">' + picture(i === 0 ? 'truck-orange' : 'truck-blue', i === 0 ? '🚚' : '🚙') + '<span><small>' + (state.mission.truckCount === 2 ? (i + 1) + '번 차' : '실은 물건') + '</small><strong>' + counts.byTruck[i] + '</strong></span></button>';
+        return '<button type="button" class="npo-truck-tab ' + (i === view.activeTruck ? 'active' : '') + '" data-action="truck" data-truck="' + i + '" data-drop-truck="' + i + '" aria-pressed="' + (i === view.activeTruck) + '" aria-label="' + (i + 1) + '번 차, ' + (counts.byTruck[i] ? countLabel(counts.byTruck[i], '개') + ' 실음' : '아직 빈 차') + '">' + picture(i === 0 ? 'truck-orange' : 'truck-blue', i === 0 ? '🚚' : '🚙') + '<span><small>' + (state.mission.truckCount === 2 ? (i + 1) + '번 차' : '실은 물건') + '</small><strong>' + counts.byTruck[i] + '</strong></span></button>';
       }).join('') + '</div><div class="npo-cargo-body" data-drop-truck="' + view.activeTruck + '"><div class="npo-bundles">' + bundles.map(function (bundle) {
         const type = state.mission.items.find(function (item) { return item.id === bundle.items[0]; }).type;
         return '<button type="button" class="npo-bundle" data-action="unbundle" data-group="' + bundle.id + '" aria-label="' + esc(typeOf(type).name) + ' 열 개 묶음 풀기"><span class="npo-bundle-pictures">' + bundle.items.map(function () { return itemPicture(type); }).join('') + '</span><strong>10</strong><span class="npo-unpack">↗</span></button>';
@@ -353,7 +355,7 @@
     if (!current() || current().phase !== 'SELECTING') return;
     cancelDrag();
     if (!dispatch({ type: 'CHECK' })) return;
-    if (current().phase !== 'DELIVERING') { draw(); speak(feedbackText(current())); return; }
+    if (current().phase !== 'DELIVERING') { draw(); speak(spoken(feedbackText(current()))); return; }
     const missionId = current().mission.id;
     const deliveryToken = ++view.deliveryToken;
     const isSameDelivery = function () { return deliveryToken === view.deliveryToken && current()?.mission.id === missionId && current().phase === 'DELIVERING'; };

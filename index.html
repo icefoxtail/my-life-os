@@ -392,8 +392,8 @@
     .btn-parent-lock {
       top:max(16px,env(safe-area-inset-top));
       right:16px;
-      width:44px;
-      height:44px;
+      width:48px;
+      height:48px;
       border-radius:50%;
       background:rgba(255,255,255,.85);
       font-size:20px;
@@ -529,12 +529,15 @@
 
     .zone-home-btn {
       flex-shrink:0;
-      padding:0 18px;
-      height:56px;
-      border-radius:28px;
+      padding:0 20px;
+      height:72px;
+      min-width:76px;
+      justify-content:center;
+      border-radius:36px;
       background:linear-gradient(180deg,#fff 0%,#ffe577 100%);
       border:4px solid #fff;
-      font-size:22px;
+      font-size:32px;
+      white-space:nowrap;
       font-weight:900;
       color:var(--ink);
       display:flex;
@@ -906,15 +909,17 @@
       left:max(8px,env(safe-area-inset-left));
       top:max(8px,env(safe-area-inset-top));
       z-index:9000;
-      width:56px;
-      height:56px;
+      width:68px;
+      height:68px;
+      min-width:68px;
+      min-height:68px;
       border-radius:50%;
       background:linear-gradient(180deg,#fff 0%,#ffe577 100%);
       border:4px solid #fff;
       color:var(--ink);
       display:grid;
       place-items:center;
-      font-size:28px;
+      font-size:34px;
       font-weight:900;
       box-shadow:0 6px 0 rgba(0,0,0,.18),0 10px 20px rgba(0,0,0,.12);
       pointer-events:auto;
@@ -928,10 +933,12 @@
 
     @media (orientation:portrait) and (max-width:520px) {
       .game-back-floating {
-        width:48px;
-        height:48px;
+        width:56px;
+        height:56px;
+        min-width:56px;
+        min-height:56px;
         border-width:3px;
-        font-size:24px;
+        font-size:28px;
       }
     }
 
@@ -939,10 +946,22 @@
       .game-back-floating {
         left:max(6px,env(safe-area-inset-left));
         top:max(6px,env(safe-area-inset-top));
-        width:42px;
-        height:42px;
+        width:64px;
+        height:64px;
+        min-width:64px;
+        min-height:64px;
         border-width:3px;
-        font-size:22px;
+        font-size:32px;
+      }
+    }
+
+    @media (orientation:landscape) and (max-height:400px) {
+      .game-back-floating {
+        width:56px;
+        height:56px;
+        min-width:56px;
+        min-height:56px;
+        font-size:28px;
       }
     }
 
@@ -1451,6 +1470,183 @@
       font-size:14px;
     }
   
+    /* ── 홈 "자주 하는 놀이" 바로가기 줄: 지도 아래 별도 띠라서 지도 위 버튼과 겹치지 않는다 ── */
+    .world-map-screen {
+      flex-direction:column;
+      --fav-pad:8px;
+      --ages-btn:68px;
+      --ages-gap:10px;
+      --ages-cols:1;
+      --ages-col:0px;
+    }
+
+    /* 가로: [나이·언어 세로 줄][지도] 위, 바로가기 줄 아래 */
+    .world-map-screen.is-landscape-home {
+      --ages-col:calc(var(--ages-btn) * var(--ages-cols) + var(--ages-gap) * (var(--ages-cols) - 1) + 18px);
+      --fav-size:clamp(96px, max(17dvh, calc(100dvh - (100vw - var(--ages-col)) * .5625 - 26px)), 168px);
+      --fav-strip:calc(var(--fav-size) + var(--fav-pad) * 2);
+      --frame-w:min(calc(100vw - var(--ages-col)), calc((100dvh - var(--fav-strip)) * 16 / 9));
+    }
+
+    /* 세로: 나이·언어 한 줄은 지도 위쪽, 바로가기 한 줄은 지도 아래 */
+    .world-map-screen.is-portrait-art-home {
+      --fav-size:clamp(72px, calc((100vw - 32px - 30px) / 4), 150px);
+      --fav-strip:calc(var(--fav-size) + var(--fav-pad) * 2);
+      --frame-w:min(100vw, calc((100dvh - var(--fav-strip)) * 9 / 16));
+      --ages-gap:clamp(5px, calc(var(--frame-w) * .016), 10px);
+      --ages-btn:min(68px, calc((var(--frame-w) - 96px - var(--ages-gap) * 4) / 5));
+    }
+
+    @media (orientation:landscape) and (max-height:520px) {
+      .world-map-screen.is-landscape-home { --ages-btn:64px; --ages-gap:8px; }
+    }
+
+    @media (orientation:landscape) and (max-height:480px) {
+      .world-map-screen.is-landscape-home { --ages-cols:2; }
+    }
+
+    @media (orientation:landscape) and (max-height:400px) {
+      .world-map-screen.is-landscape-home { --ages-btn:56px; --ages-gap:6px; --fav-size:80px; --fav-pad:6px; }
+    }
+
+    .home-map-wrap {
+      position:relative;
+      z-index:1;
+      flex:0 0 auto;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      max-width:100vw;
+    }
+
+    .world-map-screen .home-map-wrap .world-map-frame {
+      flex:0 0 auto;
+      width:var(--frame-w);
+      height:auto;
+      max-height:none;
+    }
+
+    .home-fav-row {
+      position:relative;
+      z-index:12;
+      flex:0 0 var(--fav-strip);
+      width:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:clamp(10px,2.2vw,28px);
+      padding:0 16px;
+    }
+
+    .home-fav-card {
+      flex:0 0 var(--fav-size);
+      width:var(--fav-size);
+      height:var(--fav-size);
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      border:4px solid #fff;
+      border-radius:22px;
+      background:linear-gradient(180deg,#fff 0%,#fff6cf 100%);
+      box-shadow:0 5px 0 rgba(0,0,0,.18),0 8px 16px rgba(0,0,0,.14);
+      transition:transform .1s,box-shadow .1s;
+    }
+
+    .home-fav-card:active {
+      transform:translateY(4px) scale(.97);
+      box-shadow:0 1px 0 rgba(0,0,0,.18);
+    }
+
+    .home-fav-pic {
+      position:relative;
+      flex:1 1 0;
+      min-height:0;
+      width:100%;
+      display:block;
+      background:#fff;
+      pointer-events:none;
+    }
+
+    .home-fav-pic img {
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+
+    .home-fav-emoji {
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      font-size:calc(var(--fav-size) * .46);
+      line-height:1;
+    }
+
+    .home-fav-title {
+      flex:0 0 auto;
+      width:100%;
+      padding:3px 4px 4px;
+      font-size:clamp(13px, calc(var(--fav-size) * .15), 21px);
+      line-height:1.15;
+      font-weight:900;
+      color:var(--ink);
+      text-align:center;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      pointer-events:none;
+    }
+
+    @media (orientation:landscape) and (max-height:400px) {
+      .home-fav-card { border-width:3px; border-radius:18px; }
+      .zone-home-btn { height:60px; min-width:64px; font-size:28px; }
+    }
+
+    /* ── 놀이 카드 제목은 항상 한 줄 (카드 너비에 맞춰 글자 크기만 줄인다) ── */
+    .zone-game-card { container-type:inline-size; }
+    .zgc-title {
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .zgc-title-short { display:none; }
+    @supports (font-size:1cqi) {
+      .zone-game-card .zgc-title { font-size:clamp(12px, 9.4cqi, 30px); }
+      /* 좁은 카드(휴대폰 세로)에서는 긴 제목 대신 짧은 이름을 한 줄로 보여 준다 */
+      @container (max-width:150px) {
+        .zone-game-card .zgc-title { font-size:clamp(13px, 14cqi, 18px); }
+        .zgc-title-full { display:none; }
+        .zgc-title-short { display:inline; }
+      }
+    }
+
+    /* ── 부모 대시보드: 많이 한 놀이 ── */
+    .dash-top-games-list {
+      list-style:none;
+      display:grid;
+      gap:6px;
+      margin:0;
+      padding:0;
+    }
+
+    .dash-top-games-list li {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:8px 12px;
+      border-radius:12px;
+      background:#fff8e1;
+      font-size:15px;
+      color:#5d4037;
+    }
+
+    .dash-top-game-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .dash-top-game-count { flex:0 0 auto; font-weight:900; }
+
 /* ═══════════════════════════════════════════════════════
    4살 시현이 터치 최적화 (pointer:coarse = 터치 기기)
    모든 게임 버튼 최소 64×64px, 간격 넓히기
@@ -1525,7 +1721,7 @@
   .s2d-head button,
   .s2d-footer button                     { min-height: 64px !important; }
 
-  /* ── 보드랜드 (boardland-zone.js) ── */
+  /* ── 보드 놀이 칩 (.bl-*, 놀이는 제거됨) ── */
   .bl-chip                               { min-width: 64px !important; min-height: 56px !important; }
   .bl-player-card                        { height: 64px !important; }
 
@@ -1702,8 +1898,9 @@ const ZONE_CONFIGS = {
       { id:'memory', title:'짝맞추기', emoji:'🃏', image:'./assets/games/cards/vehicle-memory.webp', desc:'같은 차를 찾아요', action:'openMemoryGame()', isNew:false },
       { id:'balloon', title:'색깔 풍선', emoji:'🎈', image:'./assets/games/cards/color-balloon.webp', desc:'색깔을 맞춰요', action:'openColorBalloonGame()', isNew:true },
       { id:'lifeseq', title:'하루 순서', emoji:'🌅', image:'./assets/games/cards/life-sequence.webp', desc:'순서대로 해봐요', action:'openLifeSequenceGame()', isNew:true },
-      { id:'artzone', title:'매직 그림판', emoji:'🎨', image:'./assets/games/cards/art-zone.webp', desc:'그리고 보관해요', action:'openArtZoneGame()', isNew:true },
-      { id:'catcare', title:'고양이 돌보기', emoji:'🐱', image:'./assets/games/cards/cat-care.webp', desc:'고양이를 돌봐요', action:'openCatCareGame()', isNew:true }
+      { id:'artzone', title:'매직 그림판', short:'그림판', emoji:'🎨', image:'./assets/games/cards/art-zone.webp', desc:'그리고 보관해요', action:'openArtZoneGame()', isNew:true },
+      { id:'catcare', title:'고양이 돌보기', short:'고양이', emoji:'🐱', image:'./assets/games/cards/cat-care.webp', desc:'고양이를 돌봐요', action:'openCatCareGame()', isNew:true },
+      { id:'blockworld', title:'블록 월드', emoji:'🧱', image:'./assets/games/block-world/card.svg', desc:'톡톡 눌러 마을 만들기', action:'openBlockWorldGame()', isNew:true }
     ]
   },
   numbers: {
@@ -1712,14 +1909,14 @@ const ZONE_CONFIGS = {
     character:'mom',
     greeting:'엄마랑 숫자 놀이 해볼까? 어떤 걸 해볼래?',
     games:[
-      { id:'numberpicture', title:'내가 만드는 숫자놀이', emoji:'🚓', image:'./assets/games/number-picture/card.svg', desc:'그림과 수를 고르면 함께 세어요', action:'openNumberPictureGame()', isNew:true },
-      { id:'tenframegarden', title:'열 칸 꽃 정원', emoji:'🌼', image:'./assets/games/ten-frame-garden/card.svg', desc:'꽃을 피우고 열 칸을 채워요', action:'openTenFrameGardenGame()', isNew:true },
-      { id:'picturearithmetic', title:'그림으로 더하고 나누기', emoji:'🍎', image:'./assets/games/picture-arithmetic/card.svg', desc:'모으고 똑같이 나눠 봐요', action:'openPictureArithmeticGame()', isNew:true },
-      { id:'quantitychange', title:'그림으로 비교하고 빼기', emoji:'🚒', image:'./assets/games/quantity-change/card.svg', desc:'짝을 맞추고 남은 수를 봐요', action:'openQuantityChangeGame()', isNew:true },
-      { id:'neighborhoodstory', title:'내 그림 우리 동네', emoji:'🏘️', image:'./assets/games/neighborhood-story/card.svg', desc:'출동하고 도착하고 함께 나눠요', action:'openNeighborhoodStoryGame()', isNew:true },
-      { id:'postoffice', title:'숫자 배달 우체국', emoji:'📮', image:'./assets/games/number-post-office/card.svg', desc:'세고 담아 친구에게 배달해요', action:'openNumberPostOfficeGame()', isNew:true },
-      { id:'patterntrain', title:'패턴 기차 공작소', emoji:'🚂', image:'./assets/games/pattern-train/card.svg', desc:'규칙 기차를 만들어요 · 5세 추천(4~7세)', action:'openPatternTrainGame()', isNew:true },
-      { id:'kingdom3d', title:'숫자 왕국 3D', emoji:'🌈', image:'./assets/games/cards/number-kingdom-3d.png', desc:'3D 블록으로 숫자를 합쳐요', action:'openNumberKingdom3DGame()', isNew:true },
+      { id:'numberpicture', title:'내가 만드는 숫자놀이', short:'숫자놀이', emoji:'🚓', image:'./assets/games/number-picture/card.svg', desc:'그림과 수를 고르면 함께 세어요', action:'openNumberPictureGame()', isNew:true },
+      { id:'tenframegarden', title:'열 칸 꽃 정원', short:'꽃 정원', emoji:'🌼', image:'./assets/games/ten-frame-garden/card.svg', desc:'꽃을 피우고 열 칸을 채워요', action:'openTenFrameGardenGame()', isNew:true },
+      { id:'picturearithmetic', title:'그림으로 더하고 나누기', short:'더하고 나누기', emoji:'🍎', image:'./assets/games/picture-arithmetic/card.svg', desc:'모으고 똑같이 나눠 봐요', action:'openPictureArithmeticGame()', isNew:true },
+      { id:'quantitychange', title:'그림으로 비교하고 빼기', short:'비교하고 빼기', emoji:'🚒', image:'./assets/games/quantity-change/card.svg', desc:'짝을 맞추고 남은 수를 봐요', action:'openQuantityChangeGame()', isNew:true },
+      { id:'neighborhoodstory', title:'내 그림 우리 동네', short:'우리 동네', emoji:'🏘️', image:'./assets/games/neighborhood-story/card.svg', desc:'출동하고 도착하고 함께 나눠요', action:'openNeighborhoodStoryGame()', isNew:true },
+      { id:'postoffice', title:'숫자 배달 우체국', short:'우체국', emoji:'📮', image:'./assets/games/number-post-office/card.svg', desc:'세고 담아 친구에게 배달해요', action:'openNumberPostOfficeGame()', isNew:true },
+      { id:'patterntrain', title:'패턴 기차 공작소', short:'패턴 기차', emoji:'🚂', image:'./assets/games/pattern-train/card.svg', desc:'규칙 기차를 만들어요 · 5세 추천(4~7세)', action:'openPatternTrainGame()', isNew:true },
+      { id:'kingdom3d', title:'숫자 왕국 3D', short:'숫자 왕국', emoji:'🌈', image:'./assets/games/cards/number-kingdom-3d.png', desc:'3D 블록으로 숫자를 합쳐요', action:'openNumberKingdom3DGame()', isNew:true },
       { id:'count', title:'몇 대일까?', emoji:'🚗', image:'./assets/games/cards/number-count.webp', desc:'차량 수를 세어요', action:'openNumberCountGame()', isNew:false }
     ]
   },
@@ -1729,7 +1926,7 @@ const ZONE_CONFIGS = {
     character:'rona',
     greeting:'로나랑 글자 놀이 해볼까? 어떤 걸 해볼래?',
     games:[
-      { id:'hangulplaymat3d', title:'3D 한글 블록', emoji:'🧸', image:'./assets/games/cards/hangul-world-3d.png', desc:'원목 자석 글자를 합쳐 장난감을 소환해요', action:'openHangulPlaymat3DGame()', isNew:true },
+      { id:'hangulplaymat3d', title:'3D 한글 블록', short:'한글 블록', emoji:'🧸', image:'./assets/games/cards/hangul-world-3d.png', desc:'원목 자석 글자를 합쳐 장난감을 소환해요', action:'openHangulPlaymat3DGame()', isNew:true },
       { id:'abcphon', title:'ABC 변신', emoji:'🔤', image:'./assets/games/cards/abc-phonics.webp', desc:'ABC가 변신해요', action:'openAbcPhonicsGame()', isNew:true }
     ]
   },
@@ -1739,9 +1936,12 @@ const ZONE_CONFIGS = {
     character:'sicheoni',
     greeting:'시천이랑 자동차 놀이! 뭐 하고 싶어?',
     games:[
-      { id:'garage', title:'자동차 정비소', emoji:'🔧', image:'./assets/games/cards/car-garage.webp', desc:'고친 차로 다시 놀아요', action:'openCarGarageGame()', isNew:false },
+      { id:'garage', title:'자동차 정비소', short:'정비소', emoji:'🔧', image:'./assets/games/cards/car-garage.webp', desc:'고친 차로 다시 놀아요', action:'openCarGarageGame()', isNew:false },
       { id:'parking', title:'주차장', emoji:'🅿️', image:'./assets/games/cards/parking-lot.webp', desc:'차를 주차해요', action:'openParkingGame()', isNew:true },
-      { id:'construction', title:'공사장', emoji:'🏗️', image:'./assets/games/cards/construction-site.webp', desc:'공사차로 현장을 만들어요', action:'openConstructionSiteGame()', isNew:true }
+      { id:'construction', title:'공사장', emoji:'🏗️', image:'./assets/games/cards/construction-site.webp', desc:'공사차로 현장을 만들어요', action:'openConstructionSiteGame()', isNew:true },
+      { id:'megadispatch', title:'소방 출동', emoji:'🚒', image:'./assets/games/cards/megadispatch.png', desc:'알맞은 차로 현장을 도와요', action:'openMegaDispatchGame()', isNew:true },
+      { id:'rescuedispatch', title:'레스큐 출동 3D', short:'레스큐 출동', emoji:'🚑', image:'./assets/games/rescue-dispatch/card.svg', desc:'구조대와 출동해요', action:'openRescueDispatchGame()', isNew:true },
+      { id:'combineworld3d', title:'3D 합체 월드', short:'합체 월드', emoji:'🧲', image:'./assets/games/combine-world-3d/card.svg', desc:'블록을 합체해 변신해요', action:'openCombineWorld3DGame()', isNew:true }
     ]
   },
   voice: {
@@ -1750,38 +1950,19 @@ const ZONE_CONFIGS = {
     character:'nuni',
     greeting:'눈이랑 말하기 해볼까? 어떤 걸 해볼래?',
     games:[
-      { id:'voice', title:'말하기 놀이', emoji:'🎤', image:'', desc:'또박또박 말해요', action:'openVoiceZone()', isNew:false },
-      { id:'karaoke', title:'시현이 노래방', emoji:'🎤', image:'./assets/games/cards/karaoke-zone.png', desc:'무대에서 노래해요', action:'openKaraokeZone()', isNew:true }
+      { id:'voice', title:'말하기 놀이', short:'말하기', emoji:'🎤', image:'', desc:'또박또박 말해요', action:'openVoiceZone()', isNew:false },
+      { id:'karaoke', title:'시현이 노래방', short:'노래방', emoji:'🎤', image:'./assets/games/cards/karaoke-zone.png', desc:'무대에서 노래해요', action:'openKaraokeZone()', isNew:true }
     ]
   }
 };
-
-function addZoneGameOnce(zoneId, game) {
-  const zone = ZONE_CONFIGS[zoneId];
-  if (!zone || !Array.isArray(zone.games)) return;
-  if (zone.games.some(item => item.id === game.id || item.action === game.action)) return;
-  zone.games.push(game);
-}
-
-[
-  {
-    zoneId: 'cars',
-    game: {
-      id: 'megadispatch',
-      title: '소방 출동',
-      emoji: '🚒',
-      image: './assets/games/cards/megadispatch.png',
-      desc: '알맞은 차로 현장을 도와요',
-      action: 'openMegaDispatchGame()',
-      isNew: true
-    }
-  }
-].forEach(item => addZoneGameOnce(item.zoneId, item.game));
 
 const CARS = ['🚗','🚕','🚙','🚌','🚒','🚑','🚓','🚚','🚜','🏎️','🚛','🚐'];
 let garageCleanup = null;
 let _gameTimer = null;
 let activeGameZoneId = '';
+// 'home' while a game opened from the home shortcut row is running; back then returns home.
+let gameLaunchOrigin = '';
+const DEFAULT_FAVORITE_GAME_IDS = ['memory','garage','artzone','kingdom3d'];
 
 const DEFAULT_DB = {
   version:'2.0.0',
@@ -1794,7 +1975,8 @@ const DEFAULT_DB = {
     }
   },
   settings:{ voiceGuide:{ enabled:true, autoRead:true, rate:0.85, pitch:1.1 }, ai:{ model:'gemini-3.0-flash' } },
-  parentLog:{ daily:{ launchCount:0 } }
+  parentLog:{ daily:{ launchCount:0 } },
+  playStats:{}
 };
 
 function clone(v){ return JSON.parse(JSON.stringify(v)); }
@@ -1839,11 +2021,88 @@ function refreshLegacyCompatibility(){
   db.playground.storyWorld=mergeDefaults(db.playground.storyWorld,clone(DEFAULT_DB.playground.storyWorld));
   db.settings=mergeDefaults(db.settings,clone(DEFAULT_DB.settings));
   db.parentLog=db.parentLog||{daily:{}};
+  db.playStats=normalizePlayStats(db.playStats);
   const todayStr=getToday();
   if(!db.parentLog.daily[todayStr]){
     db.parentLog.daily[todayStr]={totalMinutes:0,timerCount:0,launchCount:0,landsVisited:[],storiesWatched:[]};
   }
   if(db.parentLog.daily[todayStr].launchCount===undefined) db.parentLog.daily[todayStr].launchCount=0;
+}
+
+function normalizePlayStats(raw){
+  const out={};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)) return out;
+  Object.keys(raw).forEach(id=>{
+    const item=raw[id];
+    if(!item||typeof item!=='object') return;
+    const count=Math.floor(Number(item.count));
+    if(!Number.isFinite(count)||count<1) return;
+    const last=Number(item.last);
+    out[id]={count,last:Number.isFinite(last)&&last>0?last:0};
+  });
+  return out;
+}
+
+function findZoneGame(zoneId,gameId){
+  const own=ZONE_CONFIGS[zoneId]?.games?.find(g=>g.id===gameId);
+  if(own) return {zoneId,game:own};
+  for(const id of Object.keys(ZONE_CONFIGS)){
+    const game=ZONE_CONFIGS[id].games.find(g=>g.id===gameId);
+    if(game) return {zoneId:id,game};
+  }
+  return null;
+}
+
+function recordGamePlay(gameId){
+  db.playStats=normalizePlayStats(db.playStats);
+  const prev=db.playStats[gameId]||{count:0,last:0};
+  db.playStats[gameId]={count:prev.count+1,last:Date.now()};
+  // A full or blocked localStorage must never stop the child from playing; the count stays in memory.
+  try{ save(); }catch(e){ console.warn('놀이 기록 저장 실패',e); }
+}
+
+// Single entry point for starting a game. from: 'home' (shortcut row) or 'zone' (zone land card).
+function launchGame(zoneId,gameId,from='zone'){
+  const found=findZoneGame(zoneId,gameId);
+  if(!found) return false;
+  recordGamePlay(found.game.id);
+  gameLaunchOrigin=from==='home'?'home':'';
+  try{ (0,eval)(found.game.action); }
+  catch(e){ console.error('놀이를 열지 못했어요',found.game.id,e); gameLaunchOrigin=''; return false; }
+  return true;
+}
+
+function getRankedPlayedGames(){
+  const stats=normalizePlayStats(db.playStats);
+  return Object.keys(stats)
+    .map(id=>{ const found=findZoneGame('',id); return found?{zoneId:found.zoneId,game:found.game,count:stats[id].count,last:stats[id].last}:null; })
+    .filter(Boolean)
+    .sort((a,b)=>b.count-a.count||b.last-a.last);
+}
+
+function getFavoriteGames(limit=4){
+  const picked=getRankedPlayedGames().slice(0,limit);
+  for(const id of DEFAULT_FAVORITE_GAME_IDS){
+    if(picked.length>=limit) break;
+    if(picked.some(item=>item.game.id===id)) continue;
+    const found=findZoneGame('',id);
+    if(found) picked.push({zoneId:found.zoneId,game:found.game,count:0,last:0});
+  }
+  return picked.slice(0,limit);
+}
+
+function renderHomeFavorites(){
+  const items=getFavoriteGames(4);
+  if(!items.length) return '';
+  return `<nav class="home-fav-row" aria-label="자주 하는 놀이">${items.map(({zoneId,game:g})=>`
+        <button type="button" class="home-fav-card" data-fav-game="${g.id}" onclick="launchGame('${zoneId}','${g.id}','home')" aria-label="${escapeHtml(g.title)}">
+          <span class="home-fav-pic">
+            ${g.image ? `<img src="${g.image}" alt="" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">` : ''}
+            <span class="home-fav-emoji" ${g.image ? 'style="display:none;"' : ''}>${g.emoji}</span>
+          </span>
+          <span class="home-fav-title">${escapeHtml(g.short||g.title)}</span>
+        </button>`).join('')}
+      </nav>`;
 }
 
 function save(){
@@ -2080,6 +2339,7 @@ function renderWorldMapHome(options={}){
     db.parentLog.daily[todayStr].launchCount=(db.parentLog.daily[todayStr].launchCount||0)+1;
     save();
   }
+  gameLaunchOrigin='';
   cleanupActiveGame();
   closeGarageHandlers();
   const root=document.getElementById('sihyeonPlayOS');
@@ -2091,9 +2351,10 @@ function renderWorldMapHome(options={}){
   root.innerHTML=`
     <section class="${screenClass}" id="worldMapScreen" data-home-mode="${isLandscape?'landscape':'portrait'}" style="--map-bg:url('${bg}')">
       <div class="world-blur-bg"></div>
+      <div class="home-map-wrap">
+        <div class="ps-home-ages" aria-label="놀이 나이와 음성 언어 선택">${[4,5,6,7].map(age=>`<button type="button" data-home-age="${age}" data-play-age="${age}" aria-label="${age}세 놀이" aria-pressed="${window.SihyeonPlaySettings.getAge()===age}"><span>${({4:'🐣',5:'🐰',6:'🦊',7:'🐻'})[age]}</span><b>${age}세</b></button>`).join('')}${window.SihyeonPlaySettings.languageButton()}</div>
       <div class="world-map-frame">
         <img src="${bg}" class="world-map-bg" alt="시현이 큰 놀이동산" onerror="handleMapImageError(this)">
-        <div class="ps-home-ages" aria-label="놀이 나이와 음성 언어 선택">${[4,5,6,7].map(age=>`<button type="button" data-home-age="${age}" data-play-age="${age}" aria-label="${age}세 놀이" aria-pressed="${window.SihyeonPlaySettings.getAge()===age}"><span>${({4:'🐣',5:'🐰',6:'🦊',7:'🐻'})[age]}</span><b>${age}세</b></button>`).join('')}${window.SihyeonPlaySettings.languageButton()}</div>
         <button class="btn-parent-lock" onclick="showPinOverlay()" aria-label="부모 대시보드">🔒</button>
         <div class="world-map-content">
           ${['game','numbers','letters','cars','story','voice'].map(id=>{
@@ -2116,6 +2377,8 @@ function renderWorldMapHome(options={}){
           <button class="mic-button-floating" onclick="playVoiceGuide('common.whereToGo','어디로 갈까? 가고 싶은 곳을 살짝 눌러볼까?', true)" aria-label="안내">🎤</button>
         </div>
       </div>
+      </div>
+      ${renderHomeFavorites()}
     </section>`;
 }
 
@@ -2146,6 +2409,7 @@ function openImageLand(zoneId,title,imageSrc,hotspots){
 }
 
 function renderZoneLand(config){
+  gameLaunchOrigin='';
   cleanupActiveGame();
   closeGarageHandlers();
   const root=document.getElementById('sihyeonPlayOS');
@@ -2166,13 +2430,13 @@ function renderZoneLand(config){
       <div class="zone-body">
         <div class="zone-game-grid">
           ${config.games.map(g=>`
-            <button class="zone-game-card" onclick="${g.action}">
+            <button class="zone-game-card" data-game-id="${g.id}" onclick="launchGame('${config.id}','${g.id}','zone')">
               ${g.isNew?'<span class="zgc-new">NEW</span>':''}
               <div class="zgc-icon">
                 ${g.image ? `<img class="zgc-image" src="${g.image}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">` : ''}
                 <span class="zgc-emoji-fallback" ${g.image ? 'style="display:none;"' : ''}>${g.emoji}</span>
               </div>
-              <div class="zgc-title">${g.title}</div>
+              <div class="zgc-title">${g.short ? `<span class="zgc-title-full">${g.title}</span><span class="zgc-title-short" aria-hidden="true">${g.short}</span>` : g.title}</div>
               <div class="zgc-desc">${g.desc}</div>
             </button>`).join('')}
           ${config.games.length % 2 !== 0 ? '<div class="zone-game-card-empty" aria-hidden="true"></div>' : ''}
@@ -2302,6 +2566,8 @@ function closeToParkHome(){
 }
 
 function returnToZoneLand(zoneId){
+  // Games opened from the home shortcut row go back to home, whichever exit button the game uses.
+  if(gameLaunchOrigin==='home'){ closeToParkHome(); return; }
   activeTravelTicket++;
   clearGameTimer();
   activeGameZoneId='';
@@ -2386,10 +2652,17 @@ function openHangulPlaymat3DGame(){
   const t=openGameShell('🧸 3D 한글 블록','hangulPlaymat3DTarget','#dff4ff','letters');
   // Keep one visible exit for both the embedded 3D game and its 2D fallback.
   // This screen's own home is hidden only when this parent control is present.
-  const back=t.parentElement.querySelector('.game-back-floating');
-  if(back){ back.style.width='48px'; back.style.height='48px'; }
   t.innerHTML=`<iframe id="hangulPlaymatFrame" src="./games/hangul-playmat-3d.html" style="width:100%;height:100%;border:0;display:block;touch-action:none;" allow="autoplay" title="시현이의 3D 한글 블록 놀이터"></iframe>`;
 }
+
+function openEmbeddedGame(title,bodyId,bg,zoneId,frameId,src,frameTitle){
+  const t=openGameShell(title,bodyId,bg,zoneId);
+  t.innerHTML=`<iframe id="${frameId}" src="${src}" style="width:100%;height:100%;border:0;display:block;touch-action:none;" allow="autoplay" title="${escapeHtml(frameTitle)}"></iframe>`;
+}
+
+function openBlockWorldGame(){ openEmbeddedGame('🧱 블록 월드','blockWorldTarget','#cfeeff','game','blockWorldFrame','./games/block-world.html','블록 월드'); }
+function openRescueDispatchGame(){ openEmbeddedGame('🚑 레스큐 출동 3D','rescueDispatchTarget','#4db8ff','cars','rescueDispatchFrame','./games/rescue-dispatch.html','레스큐 출동 3D'); }
+function openCombineWorld3DGame(){ openEmbeddedGame('🧲 3D 합체 월드','combineWorld3DTarget','#9fd8ff','cars','combineWorld3DFrame','./games/combine-world-3d.html','3D 합체 월드'); }
 
 function openHangulWorld3DGame(){
   openHangulPlaymat3DGame();
@@ -2549,8 +2822,6 @@ function openKaraokeZone(){
 
 function openLifeSequenceGame(){
   const t=openGameShell('🌅 하루 순서','lifeSequenceTarget','linear-gradient(180deg,#8fd8ff 0%,#c9f1ff 42%,#fff5c7 100%)','game');
-  const back=t.parentElement.querySelector('.game-back-floating');
-  if(back){ back.style.width='48px'; back.style.height='48px'; }
   if(window.SihyeonGames?.lifeSequence?.render) window.SihyeonGames.lifeSequence.render(t,gameOptions('game'));
   else renderGameLoadError(t,'하루 순서 게임을 불러오지 못했어요.');
 }
@@ -2563,16 +2834,12 @@ function openArtZoneGame(){
 
 function openAbcPhonicsGame(){
   const t=openGameShell('🔤 ABC 변신','abcPhonicsTarget','linear-gradient(160deg,#e8f5e9 0%,#fff9c4 100%)','letters');
-  const back=t.parentElement.querySelector('.game-back-floating');
-  if(back){ back.style.width='48px'; back.style.height='48px'; }
   if(window.SihyeonGames?.abcPhonics?.render) window.SihyeonGames.abcPhonics.render(t,gameOptions('letters'));
   else renderGameLoadError(t,'ABC 게임을 불러오지 못했어요.','#333');
 }
 
 function openCatCareGame(){
   const t=openGameShell('🐱 고양이 돌보기','catCareTarget','linear-gradient(160deg,#FFF8E1 0%,#FCE4EC 100%)','game');
-  const back=t.parentElement.querySelector('.game-back-floating');
-  if(back){ back.style.width='48px'; back.style.height='48px'; }
   if(window.SihyeonGames?.catCare?.render) window.SihyeonGames.catCare.render(t,gameOptions('game'));
   else renderGameLoadError(t,'고양이 돌보기를 불러오지 못했어요.','#333');
 }
@@ -2774,6 +3041,7 @@ function renderParentDashboard(){
   const root=document.getElementById('sihyeonPlayOS');
   const todayStr=getToday();
   const todayLog=db.parentLog?.daily[todayStr]||{totalMinutes:0,timerCount:0,launchCount:0,landsVisited:[],storiesWatched:[]};
+  const topGames=getRankedPlayedGames().slice(0,5);
   const last7Days=[];
   let maxMins=1;
 
@@ -2807,6 +3075,12 @@ function renderParentDashboard(){
             <div class="summary-val">Lv.${db.progress.level}</div>
             <div class="summary-lbl">현재 게임 레벨 (경험치: ${db.progress.exp}%)</div>
           </div>
+        </div>
+        <div class="dash-card dash-top-games">
+          <div class="dash-card-title">많이 한 놀이</div>
+          <ol class="dash-top-games-list">
+            ${topGames.length ? topGames.map(item=>`<li><span class="dash-top-game-name">${item.game.emoji} ${escapeHtml(item.game.title)}</span><b class="dash-top-game-count">${item.count}번</b></li>`).join('') : '<li class="story-empty-lbl">아직 놀이 기록이 없어요.</li>'}
+          </ol>
         </div>
         <div class="dash-card">
           <div class="dash-card-title">오늘 방문한 놀이터</div>
@@ -2858,6 +3132,7 @@ setInterval(()=>{
 
 Object.assign(window,{
   getToday, escapeHtml, loadStoredDB, loadDB, save,
+  launchGame, getFavoriteGames,
   gainExp, unlockCar, fireConfetti,
   speakText, speakGuide, speakStory, stopSpeaking,
   refreshLegacyCompatibility,
@@ -2866,7 +3141,7 @@ Object.assign(window,{
   openImageLand, renderZoneLand,
   openGameLand, openNumberLand, openLetterLand, openCarLand, openStoryLand, openVoiceLand, openVoiceZone, openKaraokeZone,
   cleanupActiveGame, openGameShell,
-  openMemoryGame, openNumberPictureGame, openTenFrameGardenGame, openPictureArithmeticGame, openQuantityChangeGame, openNeighborhoodStoryGame, openNumberPostOfficeGame, openPatternTrainGame, openNumberKingdom3DGame, openHangulPlaymat3DGame, openHangulWorld3DGame, openNumberCountGame, openColorBalloonGame,
+  openMemoryGame, openNumberPictureGame, openTenFrameGardenGame, openPictureArithmeticGame, openQuantityChangeGame, openNeighborhoodStoryGame, openNumberPostOfficeGame, openPatternTrainGame, openNumberKingdom3DGame, openHangulPlaymat3DGame, openHangulWorld3DGame, openBlockWorldGame, openRescueDispatchGame, openCombineWorld3DGame, openNumberCountGame, openColorBalloonGame,
   openParkingGame, openConstructionSiteGame, openCarGarageGame, openCodingCarGame, openLifeSequenceGame,
   openArtZoneGame, openAbcPhonicsGame, openCatCareGame,
   renderPlaceholderZone, openFullscreenGarage, openStoryTheater,
