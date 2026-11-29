@@ -2072,6 +2072,15 @@ function launchGame(zoneId,gameId,from='zone'){
   return true;
 }
 
+// Zone cards keep their plain onclick="openXxxGame()" (browser QA finds cards by it);
+// the play count is recorded here, just before that handler runs.
+document.addEventListener('click',event=>{
+  const card=event.target.closest?.('.zone-game-card[data-game-id]');
+  if(!card) return;
+  gameLaunchOrigin='';
+  recordGamePlay(card.dataset.gameId);
+},true);
+
 function getRankedPlayedGames(){
   const stats=normalizePlayStats(db.playStats);
   return Object.keys(stats)
@@ -2430,7 +2439,7 @@ function renderZoneLand(config){
       <div class="zone-body">
         <div class="zone-game-grid">
           ${config.games.map(g=>`
-            <button class="zone-game-card" data-game-id="${g.id}" onclick="launchGame('${config.id}','${g.id}','zone')">
+            <button class="zone-game-card" data-game-id="${g.id}" onclick="${g.action}">
               ${g.isNew?'<span class="zgc-new">NEW</span>':''}
               <div class="zgc-icon">
                 ${g.image ? `<img class="zgc-image" src="${g.image}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">` : ''}
